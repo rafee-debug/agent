@@ -34,8 +34,9 @@
     "notes": [],
     "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
     "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
-    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
-    "checked_at": "2026-12-06T08:14:32+00:00"
+    "git_commit": "d0822feb289300a784d8d770fd9b5a793f9a53a9",
+    "git_dirty": false,
+    "checked_at": "2026-12-06T08:28:28+00:00"
   },
   "G1": {
     "gate": "G1",
@@ -97,8 +98,9 @@
     "evidence": "gates/evidence/G1",
     "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
     "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
-    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
-    "checked_at": "2026-12-06T08:16:16+00:00"
+    "git_commit": "d0822feb289300a784d8d770fd9b5a793f9a53a9",
+    "git_dirty": false,
+    "checked_at": "2026-12-06T08:28:50+00:00"
   },
   "G2": {
     "gate": "G2",
@@ -152,6 +154,11 @@
         "detail": "logged MET, recomputed MET"
       },
       {
+        "check": "audit:no_action_after_stop",
+        "passed": true,
+        "detail": "no action follows a stop, other than SCAPS-1D result ingestion"
+      },
+      {
         "check": "audit:ended_by_rule",
         "passed": true,
         "detail": "stop reason benchmark, final status MET"
@@ -171,8 +178,9 @@
     "evidence": "gates/evidence/G2",
     "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
     "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
-    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
-    "checked_at": "2026-12-06T08:15:22+00:00"
+    "git_commit": "d0822feb289300a784d8d770fd9b5a793f9a53a9",
+    "git_dirty": false,
+    "checked_at": "2026-12-06T08:29:21+00:00"
   },
   "G3": {
     "gate": "G3",
@@ -291,6 +299,11 @@
         "detail": "logged MET, recomputed MET"
       },
       {
+        "check": "audit:no_action_after_stop",
+        "passed": true,
+        "detail": "no action follows a stop, other than SCAPS-1D result ingestion"
+      },
+      {
         "check": "audit:ended_by_rule",
         "passed": true,
         "detail": "stop reason benchmark, final status MET"
@@ -320,8 +333,9 @@
     "evidence": "gates/evidence/G3",
     "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
     "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
-    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
-    "checked_at": "2026-12-06T08:15:25+00:00"
+    "git_commit": "d0822feb289300a784d8d770fd9b5a793f9a53a9",
+    "git_dirty": false,
+    "checked_at": "2026-12-06T08:29:25+00:00"
   },
   "G4": {
     "gate": "G4",

@@ -19,9 +19,9 @@
 
 - Objective: lookup (Retrieve known published items)
 - Policy: scripted (gate G2)
-- Engine: pvagent 0.1.0 / solcore 5.10.0; code commit 9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b
+- Engine: pvagent 0.1.0 / solcore 5.10.0; code commit d0822feb289300a784d8d770fd9b5a793f9a53a9
 - Gates passed when the run started: none
-- Report written: 2026-12-06T08:15:09+00:00
+- Report written: 2026-12-06T08:29:07+00:00
 
 ## Benchmark checks
 
