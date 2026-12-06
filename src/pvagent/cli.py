@@ -114,6 +114,54 @@ def _command() -> str:
     return str(program) if program.name == "pvagent" else f"{sys.executable} -m pvagent.cli"
 
 
+def _pages(text: str, size: int) -> list[str]:
+    """Split text into pages of at most `size` characters, at line ends wherever a line fits on a page."""
+    if size <= 0 or len(text) <= size:
+        return [text]
+    pages, current = [], ""
+    for line in text.splitlines(keepends=True):
+        while len(line) > size:
+            if current:
+                pages.append(current)
+                current = ""
+            pages.append(line[:size])
+            line = line[size:]
+        if len(current) + len(line) > size:
+            pages.append(current)
+            current = ""
+        current += line
+    return pages + ([current] if current else [])
+
+
+def _show(run_dir: Path, doc: str, page: int = 1, text: str | None = None) -> int:
+    """Print one page of a session document.
+
+    Agent hosts shorten or summarise long tool output, which would change what the model reads; a session
+    opened with --page-chars gets every output verbatim in pages below that size.
+    """
+    folder = run_dir / "session"
+    if text is not None:
+        folder.mkdir(exist_ok=True)
+        (folder / f"{doc}.md").write_text(text, encoding="utf-8")
+    elif not (folder / f"{doc}.md").exists():
+        raise SystemExit(f"no session output named {doc} in {run_dir}")
+    size = json.loads((folder / "settings.json").read_text())["page_chars"] if (folder / "settings.json").exists() else 0
+    pages = _pages((folder / f"{doc}.md").read_text(encoding="utf-8"), size)
+    if not 1 <= page <= len(pages):
+        raise SystemExit(f"{doc} has pages 1 to {len(pages)}")
+    if len(pages) == 1:
+        print(pages[0].rstrip("\n"))
+        return 0
+    rest = (f"This output continues. Read every page before acting. Next: {_command()} page --run {run_dir} --doc {doc} --page {page + 1}"
+            if page < len(pages) else "End of this output.")
+    print(f"{pages[page - 1]}\n[page {page} of {len(pages)}. {rest}]")
+    return 0
+
+
+def cmd_page(args) -> int:
+    return _show(Path(args.run), args.doc, args.page)
+
+
 def cmd_session(args) -> int:
     """Open a run for a tool-calling agent session and print everything a language model is given."""
     from . import gates
@@ -126,13 +174,13 @@ def cmd_session(args) -> int:
     run_dir = Path(args.run_dir) if args.run_dir else new_run_dir(f"{args.objective}-agent")
     if (run_dir / "ledger.jsonl").exists():
         raise SystemExit(f"{run_dir} already holds a run; choose a new directory")
-    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "session").mkdir(parents=True, exist_ok=True)
+    (run_dir / "session" / "settings.json").write_text(json.dumps({"page_chars": args.page_chars}) + "\n")
     label = f"agent:{args.driver}"
     campaign = Campaign(make_objective(args.objective, locks), ScriptedPolicy([], label=label), run_dir, locks=locks,
                         gates_passed=gates.passed_gates(locks))
     campaign.open()
-    print(session_briefing(_command(), run_dir, label, campaign.objective.describe(locks), campaign.brief()))
-    return 0
+    return _show(run_dir, "briefing", text=session_briefing(_command(), run_dir, label, campaign.objective.describe(locks), campaign.brief()))
 
 
 def _one_step(run_dir: Path, action: dict, objective_name: str | None, dry_run: bool = False) -> tuple:
@@ -193,8 +241,7 @@ def cmd_step(args) -> int:
         raise SystemExit("no action taken: the tool arguments must be a JSON object")
     campaign, state = _one_step(run_dir, {"tool": args.tool, "args": tool_args}, args.objective, args.dry_run_without_gates)
     if str(Ledger(run_dir / "ledger.jsonl").read()[0]["payload"]["policy"]).startswith("agent:"):
-        print(_agent_step_text(campaign, state))
-        return 0
+        return _show(run_dir, f"step-{state['step']:04d}", text=_agent_step_text(campaign, state))
     last = state["history"][-1]
     _print({"step": last["step"], "tool": last["tool"], "ok": last["ok"], "result": json.loads(last["result_text"]) if last["result_text"].endswith("}") else last["result_text"],
             "benchmark": {"status": state["verdict"]["status"], "reason": state["verdict"]["reason"], "next_required": state["verdict"].get("next_required")},
@@ -274,7 +321,16 @@ def main(argv: list[str] | None = None) -> int:
     session.add_argument("--objective", required=True, choices=["lookup", "reproduction", "screening"])
     session.add_argument("--driver", required=True, help="the model making the decisions, recorded in the ledger as agent:<driver>")
     session.add_argument("--run-dir")
+    session.add_argument("--page-chars", type=int, default=0,
+                         help="print every output in pages of at most this many characters (0: no paging); "
+                              "use it when the agent host shortens long tool output")
     session.set_defaults(func=cmd_session)
+
+    page = sub.add_parser("page", help="print a further page of an agent session output")
+    page.add_argument("--run", required=True)
+    page.add_argument("--doc", required=True, help="briefing, or step-0001 and so on")
+    page.add_argument("--page", type=int, required=True)
+    page.set_defaults(func=cmd_page)
 
     step = sub.add_parser("step", help="take one action chosen by an operator or an agent session")
     step.add_argument("--run", required=True, help="run directory (created if new)")

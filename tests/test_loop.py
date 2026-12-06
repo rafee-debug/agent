@@ -217,6 +217,26 @@ def test_agent_session_steps_the_same_loop_and_g4_reads_its_ledger(locks, tmp_pa
     assert [a["run"] for a in entry["attempts"]] == ["session", "operator"]
 
 
+def test_session_output_is_paged_verbatim_for_hosts_that_shorten_long_output(tmp_path, cli_env, capsys):
+    from pvagent import cli
+
+    run = tmp_path / "paged"
+    cli.main(["session", "--objective", "lookup", "--driver", "test-model", "--run-dir", str(run), "--page-chars", "3000"])
+    shown = [capsys.readouterr().out]
+    count = int(re.search(r"\[page 1 of (\d+)\. This output continues\. Read every page before acting\. Next: .* page --run", shown[0]).group(1))
+    for number in range(2, count + 1):
+        cli.main(["page", "--run", str(run), "--doc", "briefing", "--page", str(number)])
+        shown.append(capsys.readouterr().out)
+    assert count > 5 and shown[-1].endswith(f"[page {count} of {count}. End of this output.]\n")
+    bodies = [re.sub(r"\n\[page \d+ of \d+\. [^\n]*\]\n\Z", "", text) for text in shown]
+    assert all(len(body) <= 3000 for body in bodies)
+    assert "".join(bodies) == (run / "session" / "briefing.md").read_text() and load_system_prompt() in "".join(bodies)
+    with pytest.raises(SystemExit, match=f"pages 1 to {count}"):
+        cli.main(["page", "--run", str(run), "--doc", "briefing", "--page", str(count + 1)])
+    assert _cli_step(run, dbq(database="aflow")) == 0
+    assert capsys.readouterr().out.startswith("## State after step 1") and (run / "session" / "step-0001.md").exists()
+
+
 def test_g5_waits_for_scaps_and_passes_only_after_ingestion(locks, tmp_path, cli_env, capsys):
     pytest.importorskip("pyscaps")
     from pvagent import cli, gates
