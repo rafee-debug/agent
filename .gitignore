@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Local environment and secrets
+.env
+.env.*
+
+# Run outputs: campaign ledgers and artifacts are written here
+runs/
+.cache/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

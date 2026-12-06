@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "locked_on": "2026-12-06",
+  "purpose": "Published, already-known results that the simulation pipeline must reproduce before it may be pointed at a candidate. Reference values are copied from the cited sources; tolerances were fixed from the rounding of the published numbers before the engine was written.",
+  "common": {
+    "spectrum": "AM1.5G, ASTM G173-03 global tilt, as tabulated in Solcore 5.10.0",
+    "input_power": "integrated irradiance of the tabulated spectrum",
+    "absorptance_model": "step function at the band gap",
+    "recombination": "radiative only (external radiative efficiency 1), no series or shunt resistance"
+  },
+  "default_tolerances": {
+    "pce_percent_abs": 0.15,
+    "jsc_mA_cm2_abs": 0.15,
+    "voc_V_abs": 0.003,
+    "ff_percent_abs": 0.25
+  },
+  "sources": {
+    "guillemoles2019": {
+      "citation": "J.-F. Guillemoles, T. Kirchartz, D. Cahen, U. Rau, 'Guide for the perplexed to the Shockley-Queisser model for solar cells', Nat. Photonics 13, 501-505 (2019), doi:10.1038/s41566-019-0479-2, Supplementary Table I",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41566-019-0479-2/MediaObjects/41566_2019_479_MOESM1_ESM.pdf",
+      "verification": "supplementary PDF read in this build",
+      "conventions": "AM1.5G; front-hemisphere emission; the temperature is not stated in the supplement and 300 K is inferred from the tabulated open-circuit voltages; FF0 is tabulated from the ideal-diode expression with ideality 1"
+    },
+    "ruhle2016": {
+      "citation": "S. Ruhle, 'Tabulated values of the Shockley-Queisser limit for single junction solar cells', Solar Energy 130, 139-147 (2016), doi:10.1016/j.solener.2016.02.015",
+      "verification": "headline value only (33.16 % at 1.34 eV), from secondary summaries; the printed table rows were not accessible. Emission from both faces at 298.15 K is inferred and matches Ziar et al., Sol. Energy Mater. Sol. Cells (2022), who state fg = 2, 298.15 K and obtain 33.15 %"
+    },
+    "futscher2016": {
+      "citation": "M. H. Futscher, B. Ehrler, 'Efficiency Limit of Perovskite/Si Tandem Solar Cells', ACS Energy Lett. 1, 863-868 (2016), doi:10.1021/acsenergylett.6b00405",
+      "url": "https://ir.amolf.nl/pub/6748/16219OA.pdf",
+      "verification": "primary text read in this build",
+      "conventions": "AM1.5G, 1 kW/m2, 25 C; silicon as an ideal 1.12 eV absorber with a perfect rear reflector; radiative recombination only"
+    }
+  },
+  "cases": [
+    {
+      "id": "guillemoles2019_sq_1.10eV",
+      "source": "guillemoles2019",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.10, "temperature_K": 300.0, "emission": "front_only"},
+      "published": {"pce_percent": 33.0, "jsc_mA_cm2": 44.3, "ff_percent": 86.8, "voc_V": 0.858}
+    },
+    {
+      "id": "guillemoles2019_sq_1.12eV",
+      "source": "guillemoles2019",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.12, "temperature_K": 300.0, "emission": "front_only"},
+      "published": {"pce_percent": 33.4, "jsc_mA_cm2": 43.9, "ff_percent": 87.0, "voc_V": 0.877}
+    },
+    {
+      "id": "guillemoles2019_sq_1.42eV",
+      "source": "guillemoles2019",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.42, "temperature_K": 300.0, "emission": "front_only"},
+      "published": {"pce_percent": 33.2, "jsc_mA_cm2": 32.1, "ff_percent": 89.5, "voc_V": 1.157}
+    },
+    {
+      "id": "guillemoles2019_sq_1.55eV",
+      "source": "guillemoles2019",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.55, "temperature_K": 300.0, "emission": "front_only"},
+      "published": {"pce_percent": 31.5, "jsc_mA_cm2": 27.3, "ff_percent": 90.3, "voc_V": 1.278}
+    },
+    {
+      "id": "guillemoles2019_sq_1.62eV",
+      "source": "guillemoles2019",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.62, "temperature_K": 300.0, "emission": "front_only"},
+      "published": {"pce_percent": 30.3, "jsc_mA_cm2": 24.9, "ff_percent": 90.6, "voc_V": 1.343}
+    },
+    {
+      "id": "guillemoles2019_sq_1.77eV",
+      "source": "guillemoles2019",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.77, "temperature_K": 300.0, "emission": "front_only"},
+      "published": {"pce_percent": 27.8, "jsc_mA_cm2": 20.5, "ff_percent": 91.3, "voc_V": 1.484}
+    },
+    {
+      "id": "ruhle2016_sq_max_1.34eV",
+      "source": "ruhle2016",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.34, "temperature_K": 298.15, "emission": "both_sides"},
+      "published": {"pce_percent": 33.16}
+    },
+    {
+      "id": "futscher2016_si_sq_1.12eV",
+      "source": "futscher2016",
+      "architecture": "single_junction",
+      "spec": {"bandgap_eV": 1.12, "temperature_K": 298.15, "emission": "front_only"},
+      "published": {"pce_percent": 33.5}
+    },
+    {
+      "id": "futscher2016_2T_1.73eV",
+      "source": "futscher2016",
+      "architecture": "tandem_2T",
+      "spec": {"top_bandgap_eV": 1.73, "bottom_bandgap_eV": 1.12, "temperature_K": 298.15, "emission": "front_only", "top_absorptance": 1.0},
+      "published": {"pce_percent": 45.1},
+      "note": "Published optimum of the series-connected tandem on silicon."
+    },
+    {
+      "id": "futscher2016_2T_1.55eV_80pct",
+      "source": "futscher2016",
+      "architecture": "tandem_2T",
+      "spec": {"top_bandgap_eV": 1.55, "bottom_bandgap_eV": 1.12, "temperature_K": 298.15, "emission": "front_only", "top_absorptance": 0.8, "top_emissivity": 1.0},
+      "published": {"pce_percent": 41.5},
+      "note": "The paper sets 'the absorption of the top cell to 80 %' and does not say whether the emission was reduced with it. Unreduced emission (emissivity 1) is assumed here; a Kirchhoff-consistent grey absorber (emissivity 0.8) gives about 0.1 % abs more."
+    },
+    {
+      "id": "futscher2016_4T_1.81eV",
+      "source": "futscher2016",
+      "architecture": "tandem_4T",
+      "spec": {"top_bandgap_eV": 1.81, "bottom_bandgap_eV": 1.12, "temperature_K": 298.15, "emission": "front_only", "top_absorptance": 1.0},
+      "published": {"pce_percent": 45.3},
+      "note": "Published optimum of the four-terminal tandem on silicon."
+    },
+    {
+      "id": "futscher2016_4T_1.55eV",
+      "source": "futscher2016",
+      "architecture": "tandem_4T",
+      "spec": {"top_bandgap_eV": 1.55, "bottom_bandgap_eV": 1.12, "temperature_K": 298.15, "emission": "front_only", "top_absorptance": 1.0},
+      "published": {"pce_percent": 43.7}
+    }
+  ],
+  "lookup_cases": [
+    {
+      "id": "literature_futscher2016",
+      "kind": "literature_record",
+      "description": "The literature tool must return the record of the paper whose tandem limits are reproduced above.",
+      "expected": {"doi": "10.1021/acsenergylett.6b00405"},
+      "match": "case-insensitive equality of the DOI"
+    },
+    {
+      "id": "database_cspbi3_aflow",
+      "kind": "materials_database_record",
+      "description": "The materials-database tool must show that cubic CsPbI3 is an already-known compound by returning its AFLOW ICSD entry with the band gap AFLOW publishes for it (a PBE value, about 0.3 eV below the measured optical gap of 1.73 eV).",
+      "expected": {"database": "aflow", "entry_id": "aflow:299f52c8f153b71b", "reduced_formula": "CsPbI3", "band_gap_eV": 1.4472},
+      "tolerance": {"band_gap_eV_abs": 0.005},
+      "match": "an entry with this database and entry_id is returned and its band gap lies within the tolerance",
+      "retrieved_on": "2026-12-06"
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "target_id": "T1-2T-PVK-SI-PCE30",
+  "locked_on": "2026-12-06",
+  "locked_before": "Any tandem device simulation code in this repository was written or run. Only published detailed-balance limits (Ruhle 2016, Guillemoles 2019, Futscher & Ehrler 2016) had been recomputed, to fix the reproduction cases in benchmarks/published_cases.json.",
+  "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim.",
+  "statement": "Identify at least one monolithic two-terminal perovskite / crystalline-silicon tandem candidate whose power conversion efficiency, simulated with the Solcore engine at 'tmm' fidelity under screening model SM-1 and standard test conditions, is at least 30.0 %.",
+  "standard_test_conditions": {
+    "spectrum": "AM1.5G, ASTM G173-03 global tilt, as tabulated in Solcore 5.10.0",
+    "input_power": "integrated irradiance of the tabulated spectrum over 280-4000 nm (about 1000.4 W/m2)",
+    "cell_temperature_K": 298.15
+  },
+  "primary_criterion": {
+    "metric": "pce_percent",
+    "operator": ">=",
+    "threshold": 30.0
+  },
+  "eligibility": {
+    "engine": "solcore",
+    "mode": "candidate",
+    "architecture": "tandem_2T",
+    "fidelity": "tmm",
+    "screening_model_id": "SM-1",
+    "inside_design_space": true,
+    "all_plausibility_guards_pass": true,
+    "min_cited_materials_database_lookups": 1,
+    "min_cited_literature_lookups": 1,
+    "required_gates": ["G3"]
+  },
+  "screening_model": {
+    "id": "SM-1",
+    "summary": "Planar optical stack solved by transfer matrices with measured optical constants; each subcell is a two-diode device whose radiative saturation current follows from its simulated EQE by optoelectronic reciprocity and whose non-radiative current is fixed by an external radiative efficiency (ERE). All loss parameters are fixed here; the agent cannot change them for a candidate run.",
+    "optics": {
+      "method": "transfer matrix (Solcore), normal incidence, unpolarized, planar interfaces, incidence medium air",
+      "wavelength_grid_nm": {"start": 300, "stop": 1400, "step": 1},
+      "stack_top_to_bottom": [
+        {"role": "antireflection_coating", "material": "MgF2", "dataset": "refractiveindex.info main/MgF2/Rodriguez-de Marcos", "thickness": "design variable arc_thickness_nm", "coherent": true},
+        {"role": "front_tco", "material": "ITO", "dataset": "refractiveindex.info other/mixed crystals/In2O3-SnO2/Minenkov-glass", "thickness_nm": 80, "coherent": true},
+        {"role": "top_absorber", "material": "lead halide perovskite", "dataset": "Manzoor et al. 2018, Cs25/Br20 (Eg 1.68 eV), figshare 10.6084/m9.figshare.6728993", "thickness": "design variable top_thickness_nm", "coherent": true},
+        {"role": "recombination_layer", "material": "ITO", "dataset": "refractiveindex.info other/mixed crystals/In2O3-SnO2/Minenkov-glass", "thickness_nm": 20, "coherent": true},
+        {"role": "bottom_absorber", "material": "crystalline silicon", "dataset": "refractiveindex.info main/Si/Green-2008", "thickness_nm": 200000, "coherent": false},
+        {"role": "rear_reflector", "material": "Ag", "dataset": "refractiveindex.info main/Ag/Johnson", "thickness": "opaque (semi-infinite)"}
+      ],
+      "perovskite_bandgap_tuning": {
+        "method": "rigid shift of the measured n,k spectrum along the wavelength axis: nk_new(lambda) = nk_base(lambda + lambda_g_base - lambda_g_target), with lambda_g = hc / Eg",
+        "base_bandgap_eV": 1.68,
+        "published_precedent": "Albrecht et al. 2016 (J. Opt. 18, 064012); Manzoor et al. 2018 (Opt. Express 26, 27441), validated there for 1.56-1.68 eV; error analysis in Blom et al. 2024 (Opt. Express 32, 4365)"
+      },
+      "perovskite_subgap_absorption": {
+        "rule": "below the photon energy at which the shifted absorption coefficient falls to anchor_alpha_per_cm, absorption follows an Urbach tail alpha(E) = anchor * exp((E - E_anchor) / E_U)",
+        "anchor_alpha_per_cm": 5000,
+        "urbach_energy_meV": 15,
+        "reason": "ellipsometric k values below the gap are not reliable, and spurious sub-gap absorption would inflate the radiative saturation current"
+      },
+      "not_modelled": [
+        "charge-transport layers (C60, SnO2, self-assembled monolayers, doped a-Si:H / nc-Si:H)",
+        "surface texture and light trapping",
+        "encapsulation and metal grid shading",
+        "free-carrier absorption in silicon"
+      ]
+    },
+    "electrical": {
+      "solver": "Solcore two-diode junctions ('2D') combined by Solcore's series-connected multi-junction IV solver",
+      "radiative_diode": "ideality 1; J01 = q * integral over photon energy of EQE(E) * phi_bb(E, T), emission into the front hemisphere (optoelectronic reciprocity)",
+      "nonradiative_diode": "ideality n_nr; J02 is set so that the radiative share of the recombination current equals ERE at the subcell's own open-circuit point under its photocurrent in the stack",
+      "top_subcell": {"ere": 0.005, "nonradiative_ideality": 1.5, "collection_efficiency": 1.0},
+      "bottom_subcell": {"ere": 0.01, "nonradiative_ideality": 1.0, "collection_efficiency": 1.0},
+      "series_resistance_ohm_cm2": 2.0,
+      "shunt_resistance_ohm_cm2": null,
+      "luminescent_coupling": "neglected",
+      "interconnection": "ideal recombination junction, no voltage loss"
+    }
+  },
+  "design_space": {
+    "top_bandgap_eV": {"min": 1.55, "max": 1.80},
+    "top_thickness_nm": {"min": 100, "max": 1200},
+    "arc_thickness_nm": {"min": 0, "max": 200}
+  },
+  "cross_validation": {
+    "tool": "SCAPS-1D (3.3.10 or later), run outside this repository",
+    "parser": "pyscaps 0.0.1.post1",
+    "method": "filtered-spectrum tandem: top cell under AM1.5G, bottom cell under the spectrum transmitted by the top stack, series connection by adding subcell voltages at equal current",
+    "applies_to": "every eligible candidate that meets the primary criterion (flagged 'promising')",
+    "agreement_tolerances": {
+      "pce_percent_abs": 1.5,
+      "voc_V_abs": 0.05,
+      "jsc_mA_cm2_abs": 1.0,
+      "ff_percent_abs": 5.0
+    },
+    "confirmation_rule": "CROSS_VALIDATED if and only if all four tolerances hold and the SCAPS-derived tandem PCE is itself >= the primary threshold",
+    "if_unavailable": "status stays MET_SOLCORE_ONLY (cross-validation pending) and must never be reported as cross-validated"
+  },
+  "statuses": {
+    "NOT_MET": "no eligible candidate meets the primary criterion",
+    "MET_SOLCORE_ONLY": "an eligible candidate meets the primary criterion; SCAPS cross-validation not yet available",
+    "CROSS_VALIDATED": "primary criterion met and the confirmation rule holds",
+    "CROSS_VALIDATION_FAILED": "SCAPS results exist for every promising candidate and none satisfies the confirmation rule"
+  },
+  "budget": {
+    "max_steps": 40,
+    "max_candidate_simulations": 20
+  },
+  "rationale": {
+    "threshold": "30.0 % is the first round value above the intrinsic efficiency limit of single-junction crystalline silicon (29.4 %, Niewelt et al. 2022; 29.43 %, Richter et al. 2013): the point at which a tandem does something silicon alone cannot. It is two thirds of the 45.1 % detailed-balance limit of a two-terminal tandem on a 1.12 eV bottom cell (Futscher & Ehrler 2016) and below the certified record of 35.2 % (LONGi, ESTI, 02/2026; Green et al., efficiency tables version 68), so it is physically attainable. It is not guaranteed for a fully planar stack with the fixed losses of SM-1: the best published flat-front device reached 29.15 % (Al-Ashouri et al. 2020).",
+    "ere_top": "0.5 % corresponds to a non-radiative voltage loss of about 136 mV at 298 K. Anchors: quasi-Fermi-level-splitting loss of about 140 meV measured on 1.64 eV perovskite (Remmerswaal et al. 2024); best 1.68 eV devices reach Voc 1.28 V (Mariotti et al. 2023); commonly reported wide-gap devices sit near 1.2 V, i.e. lower ERE.",
+    "ere_bottom": "1.0 %; the record silicon cell analysed by Guillemoles et al. 2019 (Supplementary Table I) has an external luminescence efficiency of 1.1 %.",
+    "nonradiative_ideality_top": "1.5 is an assumption between interface-limited (1) and bulk Shockley-Read-Hall (2) recombination; no single literature value was verified in this build.",
+    "series_resistance": "2.0 ohm cm2 is an assumption. Together with the ideality factors it places the expected fill factor near the 81-85 % range of certified tandem records (Mariotti 2023: 81.2 %; Liu 2024: 83.0 %; LONGi 2026: 85.2 %).",
+    "planar_optics": "Chosen because it can be solved exactly with transfer matrices and bundled open optical constants. It underestimates the photocurrent of textured record devices, so the model is conservative in current and optimistic in neglected transport-layer absorption."
+  },
+  "references": [
+    {"key": "futscher2016", "citation": "M. H. Futscher, B. Ehrler, ACS Energy Lett. 1, 863-868 (2016), doi:10.1021/acsenergylett.6b00405", "verification": "primary text read (open copy ir.amolf.nl/pub/6748/16219OA.pdf)"},
+    {"key": "guillemoles2019", "citation": "J.-F. Guillemoles, T. Kirchartz, D. Cahen, U. Rau, Nat. Photonics 13, 501-505 (2019), doi:10.1038/s41566-019-0479-2, Supplementary Table I", "verification": "supplementary PDF read"},
+    {"key": "ruhle2016", "citation": "S. Ruhle, Solar Energy 130, 139-147 (2016), doi:10.1016/j.solener.2016.02.015", "verification": "headline value (33.16 % at 1.34 eV) from secondary summaries and two independent recalculations; printed table rows not accessible"},
+    {"key": "niewelt2022", "citation": "T. Niewelt et al., Sol. Energy Mater. Sol. Cells 235, 111467 (2022), doi:10.1016/j.solmat.2021.111467", "verification": "open copy read by research subagent"},
+    {"key": "richter2013", "citation": "A. Richter, M. Hermle, S. W. Glunz, IEEE J. Photovolt. 3, 1184-1191 (2013), doi:10.1109/JPHOTOV.2013.2270351", "verification": "abstract read by research subagent"},
+    {"key": "green_tables_v68", "citation": "M. A. Green et al., Solar cell efficiency tables: Version 68, Joule 10, 102494 (2026), doi:10.1016/j.joule.2026.102494", "verification": "open copy read by research subagent"},
+    {"key": "alashouri2020", "citation": "A. Al-Ashouri et al., Science 370, 1300-1309 (2020), doi:10.1126/science.abd4016", "verification": "open copy read by research subagent"},
+    {"key": "mariotti2023", "citation": "S. Mariotti et al., Science 381, 63-69 (2023), doi:10.1126/science.adf5872", "verification": "abstract and NREL chart row read by research subagent"},
+    {"key": "liu2024", "citation": "J. Liu et al., Nature 635, 596-603 (2024), doi:10.1038/s41586-024-07997-7", "verification": "abstract read by research subagent"},
+    {"key": "remmerswaal2024", "citation": "W. H. M. Remmerswaal et al., Adv. Energy Mater. 14, 2303664 (2024), doi:10.1002/aenm.202303664", "verification": "open copy read by research subagent"},
+    {"key": "manzoor2018", "citation": "S. Manzoor et al., Opt. Express 26, 27441-27460 (2018), doi:10.1364/OE.26.027441; data doi:10.6084/m9.figshare.6728993 (CC BY 4.0)", "verification": "data file downloaded and inspected"},
+    {"key": "albrecht2016", "citation": "S. Albrecht et al., J. Opt. 18, 064012 (2016), doi:10.1088/2040-8978/18/6/064012", "verification": "open copy read by research subagent"},
+    {"key": "blom2024", "citation": "Y. Blom et al., Opt. Express 32, 4365-4375 (2024), doi:10.1364/OE.509982", "verification": "open copy read by research subagent"},
+    {"key": "dewolf2014", "citation": "S. De Wolf et al., J. Phys. Chem. Lett. 5, 1035-1039 (2014), doi:10.1021/jz500279b", "verification": "record located; the 15 meV Urbach energy is quoted from memory of the paper and was not re-read in this build"}
+  ]
+}
