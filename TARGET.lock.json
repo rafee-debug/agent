@@ -3,6 +3,18 @@
   "target_id": "T1-2T-PVK-SI-PCE30",
   "locked_on": "2026-12-06",
   "locked_before": "Any tandem device simulation code in this repository was written or run. Only published detailed-balance limits (Ruhle 2016, Guillemoles 2019, Futscher & Ehrler 2016) had been recomputed, to fix the reproduction cases in benchmarks/published_cases.json.",
+  "revision": 2,
+  "amendments": [
+    {
+      "revision": 2,
+      "date": "2026-12-06",
+      "made": "after the first smoke test of the transfer-matrix engine and before any campaign, gate run or candidate simulation on this target",
+      "change": "bottom_subcell is specified by a total saturation current of 10 fA/cm2 (ideality 1) instead of an external radiative efficiency of 1 %",
+      "reason": "Physical inconsistency in revision 1. With planar optics the reciprocity (radiative) saturation current of silicon is about 0.03 fA/cm2, so an ERE of 1 % fixed the total near 3 fA/cm2 and put the silicon voltage above its intrinsic (Auger) limit.",
+      "effect": "Lowers the simulated bottom-cell voltage by about 28 mV and the tandem efficiency by about 0.4 % abs, so the target became harder to meet. The primary criterion, eligibility rules, design space, optical stack, top-cell parameters, cross-validation tolerances and budget are unchanged.",
+      "previous_sha256": "f702b81fea3a4551b234577b6d04deba0dda284f1e5594bf827b39a5c2f43ceb"
+    }
+  ],
   "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim.",
   "statement": "Identify at least one monolithic two-terminal perovskite / crystalline-silicon tandem candidate whose power conversion efficiency, simulated with the Solcore engine at 'tmm' fidelity under screening model SM-1 and standard test conditions, is at least 30.0 %.",
   "standard_test_conditions": {
@@ -62,9 +74,9 @@
     "electrical": {
       "solver": "Solcore two-diode junctions ('2D') combined by Solcore's series-connected multi-junction IV solver",
       "radiative_diode": "ideality 1; J01 = q * integral over photon energy of EQE(E) * phi_bb(E, T), emission into the front hemisphere (optoelectronic reciprocity)",
-      "nonradiative_diode": "ideality n_nr; J02 is set so that the radiative share of the recombination current equals ERE at the subcell's own open-circuit point under its photocurrent in the stack",
+      "nonradiative_diode": "top subcell: ideality n_nr; J02 is set so that the radiative share of the recombination current equals ERE at the subcell's own open-circuit point under its photocurrent in the stack. bottom subcell: the total saturation current (radiative plus non-radiative, ideality 1) is fixed; the non-radiative part is that total minus the reciprocity value",
       "top_subcell": {"ere": 0.005, "nonradiative_ideality": 1.5, "collection_efficiency": 1.0},
-      "bottom_subcell": {"ere": 0.01, "nonradiative_ideality": 1.0, "collection_efficiency": 1.0},
+      "bottom_subcell": {"total_saturation_current_fA_cm2": 10.0, "nonradiative_ideality": 1.0, "collection_efficiency": 1.0},
       "series_resistance_ohm_cm2": 2.0,
       "shunt_resistance_ohm_cm2": null,
       "luminescent_coupling": "neglected",
@@ -103,7 +115,7 @@
   "rationale": {
     "threshold": "30.0 % is the first round value above the intrinsic efficiency limit of single-junction crystalline silicon (29.4 %, Niewelt et al. 2022; 29.43 %, Richter et al. 2013): the point at which a tandem does something silicon alone cannot. It is two thirds of the 45.1 % detailed-balance limit of a two-terminal tandem on a 1.12 eV bottom cell (Futscher & Ehrler 2016) and below the certified record of 35.2 % (LONGi, ESTI, 02/2026; Green et al., efficiency tables version 68), so it is physically attainable. It is not guaranteed for a fully planar stack with the fixed losses of SM-1: the best published flat-front device reached 29.15 % (Al-Ashouri et al. 2020).",
     "ere_top": "0.5 % corresponds to a non-radiative voltage loss of about 136 mV at 298 K. Anchors: quasi-Fermi-level-splitting loss of about 140 meV measured on 1.64 eV perovskite (Remmerswaal et al. 2024); best 1.68 eV devices reach Voc 1.28 V (Mariotti et al. 2023); commonly reported wide-gap devices sit near 1.2 V, i.e. lower ERE.",
-    "ere_bottom": "1.0 %; the record silicon cell analysed by Guillemoles et al. 2019 (Supplementary Table I) has an external luminescence efficiency of 1.1 %.",
+    "bottom_recombination": "A total saturation current of 10 fA/cm2 (ideality 1) reproduces the certified 28.1 % silicon cell: Voc 0.7475 V at Jsc 43.08 mA/cm2 and 25 C (Green et al., efficiency tables version 68) give Jsc*exp(-Voc/Vt) = 10.0 fA/cm2. It is given as a current, not as an ERE, because the radiative current of planar silicon is several times smaller than that of a light-trapping cell: the 1.1 % external luminescence efficiency of a textured record cell (Guillemoles et al. 2019, Supplementary Table I) cannot be carried over to this planar stack, where it would imply a one-sun silicon voltage near 0.776 V, above the intrinsic limit of 0.757 V (Niewelt et al. 2022).",
     "nonradiative_ideality_top": "1.5 is an assumption between interface-limited (1) and bulk Shockley-Read-Hall (2) recombination; no single literature value was verified in this build.",
     "series_resistance": "2.0 ohm cm2 is an assumption. Together with the ideality factors it places the expected fill factor near the 81-85 % range of certified tandem records (Mariotti 2023: 81.2 %; Liu 2024: 83.0 %; LONGi 2026: 85.2 %).",
     "planar_optics": "Chosen because it can be solved exactly with transfer matrices and bundled open optical constants. It underestimates the photocurrent of textured record devices, so the model is conservative in current and optimistic in neglected transport-layer absorption."

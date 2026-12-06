@@ -1,0 +1,32 @@
+{
+  "rules": [
+    "A locked file may be amended only before the first campaign against the target.",
+    "An amendment never changes the primary criterion, the eligibility rules, the cross-validation tolerances or the budget.",
+    "Every amendment carries a written physical reason and the previous hash inside the locked file itself.",
+    "Gate results and ledgers recorded against an older hash stop counting."
+  ],
+  "TARGET.lock.json": [
+    {
+      "revision": 1,
+      "date": "2026-12-06",
+      "sha256": "f702b81fea3a4551b234577b6d04deba0dda284f1e5594bf827b39a5c2f43ceb",
+      "commit": "da2e130",
+      "note": "Initial lock, committed before any simulation code."
+    },
+    {
+      "revision": 2,
+      "date": "2026-12-06",
+      "sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+      "note": "Silicon bottom cell specified by a total saturation current (10 fA/cm2) instead of a 1 % ERE, which on a planar stack implied a silicon voltage above the intrinsic limit. Made after the first engine smoke test and before any gate run or campaign; it lowers the simulated efficiency."
+    }
+  ],
+  "benchmarks/published_cases.json": [
+    {
+      "revision": 1,
+      "date": "2026-12-06",
+      "sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
+      "commit": "da2e130",
+      "note": "Initial lock, committed before any simulation code."
+    }
+  ]
+}
