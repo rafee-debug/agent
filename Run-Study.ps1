@@ -8,9 +8,12 @@ param(
     [string]$StudyHash,
     [string]$ModelEndpoint,
     [string]$ModelName = "pv-planner",
+    [switch]$Tandem,
     [switch]$VerifyOnly
 )
 $ErrorActionPreference = "Stop"
+if ($Tandem -and $Study) { throw "The tandem extension uses its own locked reference protocol." }
+$module = if ($Tandem) { "pvagent.two_terminal" } else { "pvagent" }
 $RunDirectory = [IO.Path]::GetFullPath($RunDirectory)
 $RuntimeDirectory = [IO.Path]::GetFullPath($RuntimeDirectory)
 if ($Study) { $Study = (Resolve-Path -LiteralPath $Study).Path }
@@ -51,7 +54,7 @@ try {
     }
     $env:PYTHONDONTWRITEBYTECODE = "1"
     if ($VerifyOnly) {
-        & $venv -m pvagent verify --run-dir $RunDirectory
+        & $venv -m $module verify --run-dir $RunDirectory
         if ($LASTEXITCODE -ne 0) { throw "Evidence verification failed" }
         return
     }
@@ -91,13 +94,15 @@ try {
         $env:PV_SERVER_FILE = $serverExe
         $ModelName = "pv-planner"
     }
-    $runArgs = @("-m", "pvagent", "run", "--run-dir", $RunDirectory, "--scaps", $ScapsExe,
+    $runArgs = @("-m", $module, "run", "--run-dir", $RunDirectory, "--scaps", $ScapsExe,
                  "--endpoint", $ModelEndpoint, "--model", $ModelName)
     if ($Study) { $runArgs += @("--study", $Study, "--study-sha256", $StudyHash) }
     & $venv @runArgs
-    if ($LASTEXITCODE -ne 0) { throw "Research run incomplete. Inspect $RunDirectory/result.json and the journal." }
-    & $venv -m pvagent verify --run-dir $RunDirectory
+    $campaignExit = $LASTEXITCODE
+    if ($campaignExit -ne 0 -and !($Tandem -and $campaignExit -eq 2)) { throw "Research run incomplete. Inspect $RunDirectory/result.json and the journal." }
+    & $venv -m $module verify --run-dir $RunDirectory
     if ($LASTEXITCODE -ne 0) { throw "Evidence verification failed" }
+    if ($campaignExit -eq 2) { exit 2 }
 } finally {
     if ($server -and !$server.HasExited) { $server.Kill(); $server.WaitForExit() }
     Pop-Location
