@@ -1,0 +1,44 @@
+> SCAPS 3.3.11 ELIS-UGent: Version scaps3311.exe, dated 07-10-2023, 12:15:54
+> SCAPS Material parameters file, saved on 	04-01-2026 at 20:48:54
+> problem definition file loaded :
+> c:\Users\ezequ\OneDrive\Escritorio\SCAPS-1D_Simulation_ CsSnBr3_Si_Tandem _Data_ 2026\1. INDIVIDUAL CELLS (TOP AND BOTTOM)\Silicon Bottom subcell.def
+> last saved: 	04-01-2026 at 20:46:44
+> 
+
+material name : Si-c (p)
+d : 2.000e+02 [µm]
+v_th_n :	 1.000e+07	 1.000e+07	 1.000e+01	 1.000e+01	 1.000e+01	 1.000e+07	 1.000e+07	 0	 0	[cm/s]
+v_th_p :	 1.000e+07	 1.000e+07	 1.000e+01	 1.000e+01	 1.000e+01	 1.000e+07	 1.000e+07	 0	 0	[cm/s]
+eps :	    11.900000	    11.900000	    10.000000	    10.000000	    10.000000	    11.900000	    11.900000	 0	 0	[-]
+chi :	  4.050000	  4.050000	  1.000000	  1.000000	  1.000000	  4.050000	  4.050000	 0	 0	[eV]
+Eg :	  1.120000	  1.120000	  0.500000	  1.000000	  1.000000	  1.120000	  1.120000	 0	 0	[eV]
+Nc :	 2.819000e+19	 2.819000e+19	 1.000000e+01	 1.000000e+01	 1.000000e+01	 2.819000e+19	 2.819000e+19	 0	 0	[/cm^3]
+Nv :	 1.040000e+19	 1.040000e+19	 1.000000e+01	 1.000000e+01	 1.000000e+01	 1.040000e+19	 1.040000e+19	 0	 0	[/cm^3]
+mu_n :	 1.400000e+03	 1.400000e+03	 1.000000e-03	 1.000000e+00	 1.000000e+00	 1.400000e+03	 1.400000e+03	 0	 0	[cm^2/Vs]
+mu_p :	 4.500000e+02	 4.500000e+02	 1.000000e-03	 1.000000e+00	 1.000000e+00	 4.500000e+02	 4.500000e+02	 0	 0	[cm^2/Vs]
+Nd(uniform) :	 0.000000e+00	 0.000000e+00	 1.000000e+01	 1.000000e+01	 1.000000e+01	 0.000000e+00	 0.000000e+00	 0	 2	[/cm^3]
+Na(uniform) :	 1.500000e+16	 1.500000e+16	 1.000000e+01	 1.000000e+01	 1.000000e+01	 1.500000e+16	 1.500000e+16	 0	 2	[/cm^3]
+Tunneling in layer: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 0	 0	[-]
+Relative hole mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 0	 0	[-]
+K_rad :	 0.000000e+00	 0.000000e+00	 1.000000e+01	 1.000000e+01	 1.000000e+01	 0.000000e+00	 0.000000e+00	 0	 0	[cm^3/s]
+c_n_auger :	 0.000000e+00	 0.000000e+00	 1.000000e+01	 1.000000e+01	 1.000000e+01	 0.000000e+00	 0.000000e+00	 0	 0	[cm^6/s]
+c_p_auger :	 0.000000e+00	 0.000000e+00	 1.000000e+01	 1.000000e+01	 1.000000e+01	 0.000000e+00	 0.000000e+00	 0	 0	[m^6/s]
+absorption grading :	 1107.12	 1107.12	  250.00	  250.00	    0.00	 1107.12	 1107.12	 0	 0	[nm]
+absorptionmodel pure A material (y=0) : from file
+absorptionfile pure A material (y=0) : Si.abs
+absorption pure B material (y=1), model : from file
+absorption pure B material (y=1), file : Si.abs
+
+srhrecombination
+
+type : neutral ( 1 level(s) )
+energy distribution : single
+Reference for defect energy :  0 ; 0 = above EV (SCAPS<2.7); 1 = above Ei; 2 = below EC
+Ekar :  0.1000 [eV]
+Nt(uniform) :	 1.000000e+12	 1.000000e+14	 1.000000e+20	 1.000000e+00	 1.000000e+00	 1.000000e+12	 1.000000e+12	 0	 2	[/cm^3]
+leveltype : neutral	
+sigma_n : 1.000e-15	[cm^2]
+sigma_p : 1.000e-15	[cm^2]
+Et :   0.600	[eV]
+
