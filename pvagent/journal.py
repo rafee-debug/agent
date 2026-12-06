@@ -1,0 +1,84 @@
+"""Append-only action journal with recoverable checkpoints and content hashes."""
+import hashlib
+import json
+import sqlite3
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+from .physics import digest
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+
+
+class Journal:
+    def __init__(self, folder):
+        self.root = Path(folder).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(self.root / "journal.sqlite3")
+        self.db.execute("CREATE TABLE IF NOT EXISTS events (n INTEGER PRIMARY KEY, utc TEXT, kind TEXT, payload TEXT, prior TEXT, sha TEXT)")
+        self.db.commit()
+
+    def log(self, kind, payload):
+        utc = datetime.now(timezone.utc).isoformat()
+        row = self.db.execute("SELECT n,sha FROM events ORDER BY n DESC LIMIT 1").fetchone()
+        n, prior = (row[0]+1, row[1]) if row else (1, "0"*64)
+        sha = hashlib.sha256(canonical([n, utc, kind, payload, prior]).encode()).hexdigest()
+        with self.db:
+            self.db.execute("INSERT INTO events VALUES (?,?,?,?,?,?)",
+                            (n, utc, kind, canonical(payload), prior, sha))
+        return n
+
+    def events(self):
+        for n, utc, kind, body, prior, sha in self.db.execute("SELECT * FROM events ORDER BY n"):
+            yield n, utc, kind, json.loads(body), prior, sha
+
+    def verify(self):
+        prior = "0"*64
+        for expected, row in enumerate(self.events(), start=1):
+            n, utc, kind, body, prev, sha = row
+            actual = hashlib.sha256(canonical([n, utc, kind, body, prev]).encode()).hexdigest()
+            if n != expected or prev != prior or actual != sha:
+                raise ValueError(f"Journal verification failed at event {n}")
+            for name, saved in body.get("files", {}).items():
+                path = (self.root / name).resolve()
+                if not path.is_relative_to(self.root) or digest(path) != saved:
+                    raise ValueError(f"Evidence verification failed: {name}")
+            prior = sha
+        return prior
+
+    def hashes(self, paths):
+        return {p.relative_to(self.root).as_posix(): digest(p) for p in paths if p.is_file()}
+
+    def http(self, method, url, *, params=None, json=None, headers=None, timeout=35):
+        # Authentication headers never enter the ledger.
+        send = {"method": method, "url": url, "params": params, "body": json}
+        for attempt in range(2):
+            n = self.log("http_request", {**send, "attempt": attempt+1})
+            try:
+                r = requests.request(method, url, params=params, json=json, headers=headers,
+                                     timeout=timeout)
+            except requests.RequestException as exc:
+                self.log("http_error", {"request": n, "error": str(exc)})
+                if attempt or "export.arxiv.org" in url:
+                    raise
+                time.sleep(1)
+                continue
+            folder = self.root / "http"
+            folder.mkdir(exist_ok=True)
+            path = folder / f"{n:04}.body"
+            path.write_bytes(r.content)
+            self.log("http_response", {"request": n, "status": r.status_code,
+                     "content_type": r.headers.get("Content-Type"), "files": self.hashes([path])})
+            if r.status_code in {429, 502, 503, 504} and not attempt:
+                delay = r.headers.get("Retry-After", "2")
+                time.sleep(min(15, int(delay)) if delay.isdigit() else 2)
+                continue
+            r.raise_for_status()
+            return r
+        raise RuntimeError("HTTP attempts exhausted")
+

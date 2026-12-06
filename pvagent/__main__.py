@@ -1,0 +1,141 @@
+"""Run or independently replay the locked photovoltaic campaign."""
+import argparse
+import importlib.metadata as md
+import json
+import os
+import platform
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from filelock import FileLock
+
+from .agent import candidates, run, run_tool
+from .critic import result_summary
+from .journal import Journal
+from .physics import LOCK, ROOT, check_inputs, digest, operating_points, scaps_curve
+from .studies import load_study
+
+
+def manifest():
+    files = sorted((ROOT/"pvagent").glob("*.py")) + [LOCK] + sorted((ROOT/"reference").glob("*"))
+    return {"inputs": {p.relative_to(ROOT).as_posix(): digest(p) for p in files},
+            "python": sys.version, "platform": platform.platform(),
+            "packages": {d.metadata["Name"]: d.version for d in md.distributions()}}
+
+
+def verify(journal, protocol):
+    head = journal.verify()
+    history = []
+    saved = None
+    for _, _, kind, row, *_ in journal.events():
+        if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
+            raise ValueError("Implementation or reference changed since this run")
+        if kind == "tool_result":
+            if row["tool"] in {"solcore", "scaps", "tandem_reference"}:
+                if row["tool"] != "tandem_reference" and {k: row[k] for k in ("tool","args")} not in candidates(history, protocol):
+                    raise ValueError("Simulation preceded its evidence or validation gate")
+                path = journal.root/row["output"]["curve"]
+                curve = np.loadtxt(path, delimiter=",", skiprows=1).T
+                if row["tool"] == "scaps":
+                    raw = scaps_curve(path.parent/"SCAPS.iv", protocol)
+                    if not np.allclose(raw, curve, atol=1e-12, rtol=0):
+                        raise ValueError("SCAPS export differs from normalized J-V curve")
+                metrics = operating_points(*curve, incident=protocol["incident_W_m2"])
+                for k, v in metrics.items():
+                    if abs(v-row["output"]["metrics"][k]) > 1e-9:
+                        raise ValueError(f"Independent replay disagrees on {k}")
+                row["output"]["metrics"] = metrics
+            history.append(row)
+        if kind == "critic" and {k:v for k,v in row.items() if k != "call"} != result_summary(history, protocol):
+            raise ValueError("Archived critic decision differs from replay")
+        if kind == "run_status":
+            saved = row
+    verdict = result_summary(history, protocol)
+    if saved and saved["status"] == "REFERENCE_ONLY":
+        if len(history) != 1 or history[0]["tool"] != "tandem_reference" or saved["output"] != history[0]["output"]:
+            raise ValueError("Reference study evidence mismatch")
+    if saved is None or bool(verdict["accepted_designs"]) != (saved["status"] == "TARGET_MET"):
+        raise ValueError("Incomplete run or inconsistent completion claim")
+    if json.loads((journal.root/"result.json").read_bytes()) != saved:
+        raise ValueError("Summary file differs from the logged status")
+    return {"verified": True, "journal_head": head, "status": saved["status"],
+            "accepted_designs": verdict["accepted_designs"], "tool_results": len(history)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("run", "verify", "lookup", "reference-tandem"):
+        p = sub.add_parser(name)
+        p.add_argument("--run-dir", required=True, type=Path)
+        if name == "run":
+            p.add_argument("--study", type=Path, help="Optional preregistered candidate catalog JSON")
+            p.add_argument("--study-sha256", help="Hash of the frozen catalog including source deck hashes")
+            p.add_argument("--scaps", default=os.getenv("SCAPS_EXE", ""))
+            p.add_argument("--endpoint", default=os.getenv("PV_MODEL_URL", "http://127.0.0.1:18236/v1"))
+            p.add_argument("--model", default=os.getenv("PV_MODEL", "pv-planner"))
+        if name == "lookup":
+            p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web"])
+            p.add_argument("query")
+    args = parser.parse_args()
+    check_inputs()
+    if args.command == "verify" and not (args.run_dir/"journal.sqlite3").is_file():
+        parser.error("Run journal missing")
+    args.run_dir.mkdir(parents=True, exist_ok=True)
+    with FileLock(str(args.run_dir/".run.lock"), timeout=1):
+        j = Journal(args.run_dir)
+        try:
+            protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
+            if args.command == "verify":
+                report = verify(j, protocol)
+            else:
+                old = next((p for _,_,k,p,*_ in j.events() if k == "manifest"), None)
+                now = manifest()
+                if old and (old != now or not j.verify()):
+                    raise ValueError("Run environment has changed. Start a new run directory.")
+                if not old:
+                    j.log("manifest", now)
+                if args.command == "reference-tandem":
+                    if any(k in {"campaign", "lookup_session", "tool_result"} for _,_,k,*_ in j.events()):
+                        parser.error("Use a fresh directory for a reference-only calculation")
+                    with tempfile.TemporaryDirectory(prefix="pvconfig_") as tmp:
+                        os.environ["SOLCORE_USER_DATA"] = tmp
+                        os.environ["MPLCONFIGDIR"] = tmp
+                        row = run_tool(j, {"tool":"tandem_reference","args":{}}, protocol, "")
+                    report = {"status":"REFERENCE_ONLY", "output":row["output"]}
+                    j.log("run_status", report)
+                    (j.root/"result.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+                elif args.command == "lookup":
+                    if any(k == "campaign" for _,_,k,*_ in j.events()):
+                        parser.error("Use a separate run directory for ad hoc lookups")
+                    j.log("lookup_session", {})
+                    tool = {"arxiv":"literature","semantic_scholar":"literature",
+                            "nomad":"materials","web":"web"}[args.provider]
+                    kw = {"formula": args.query} if tool == "materials" else {"query": args.query}
+                    if tool == "literature":
+                        kw["provider"] = args.provider
+                    report = run_tool(j, {"tool":tool,"args":kw}, protocol, "")["output"]
+                else:
+                    if any(k == "lookup_session" or (k == "run_status" and p["status"] == "REFERENCE_ONLY")
+                           for _,_,k,p,*_ in j.events()):
+                        parser.error("Use a separate run directory for the campaign")
+                    j.log("campaign", {"model": args.model,"endpoint": args.endpoint,
+                                      "scaps": args.scaps, "protocol_hash": digest(LOCK),
+                                      "study_sha256": protocol.get("study_sha256"),
+                                      "local_model_sha256": {k: digest(os.environ[k]) for k in
+                                          ("PV_MODEL_FILE", "PV_SERVER_FILE") if os.getenv(k)}})
+                    with tempfile.TemporaryDirectory(prefix="pvconfig_") as tmp:
+                        os.environ["SOLCORE_USER_DATA"] = tmp
+                        os.environ["MPLCONFIGDIR"] = tmp
+                        report = run(j, protocol, args.endpoint, args.model, args.scaps)
+            print(json.dumps(report, indent=2))
+            return 0 if args.command != "run" or report["status"] == "TARGET_MET" else 2
+        finally:
+            j.db.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

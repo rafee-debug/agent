@@ -1,1 +1,93 @@
-# agent
+# HelioLoop
+
+HelioLoop is a single research agent for computational photovoltaic device screening. Its first study asks whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device can raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The delivered run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
+
+[Research results and J–V curves](RESULTS.md) · [Physics and operator guide](OPERATOR.md) · [Frozen benchmark](protocol/benchmark.json) · [Machine-readable result](evidence/contact-study/result.json)
+
+## What the benchmark shows
+
+| Simulated device | Series resistance (Ω·cm²) | Solcore efficiency | SCAPS-1D efficiency |
+|---|---:|---:|---:|
+| Reproduction of the 9.3709% published baseline | 3.67 | 9.3659% | 9.3747% |
+| Agent-selected design | 0.20 | 10.5018% | 10.5118% |
+
+The gain came mainly from fill factor, which rose from about 59.4% to 65.1% in Solcore. Open-circuit voltage stayed near 0.696 V in both models. At open circuit the current is zero. Near maximum power, lowering series resistance reduces the voltage lost at the terminals. The agreement supports this computational contact-loss study. The Solcore calibration used the authors’ simulated J–V curve, and experimental performance at the selected resistance remains unverified. [Published device and source data](https://github.com/ODTUGUNAM/Mixed-SnPb-Perovskite-Simulation)
+
+![Current density and delivered power versus voltage for the published baseline and reduced-resistance device in both solvers](evidence/contact-study/jv-comparison.png)
+
+## Run the demonstration
+
+On Windows x64, clone the repository from PowerShell. A live run uses Python 3.12, a working SCAPS-1D 3.3.12 installation, and internet access for dependencies and research tools. The launcher recognizes the installation used in the demonstration. Supply `-ScapsExe` with the path to your executable if it is installed elsewhere. [SCAPS distribution and runtime requirements](https://scaps.elis.ugent.be/)
+
+```powershell
+git clone https://github.com/rafee-debug/agent.git
+cd agent
+.\Run-Study.ps1 -RunDirectory .\runs\first
+```
+
+The launcher installs pinned Python packages into an isolated environment, verifies the downloaded model and inference-server archive by SHA-256, starts the model on loopback, and verifies the run before exiting. The first download includes approximately 491 MB of model weights. Use `-RuntimeDirectory` to choose a persistent cache and `-Python` to locate a Python 3.12 executable. The default inference engine is llama.cpp b12644 with Qwen2.5-0.5B-Instruct Q4_K_M. [Model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [Inference engine](https://github.com/ggml-org/llama.cpp/releases/tag/b12644)
+
+To check the delivered result, use the verifier. With the Python dependencies installed, verification runs offline and requires neither a model server nor SCAPS. The verifier rehashes the evidence, reparses native SCAPS exports, calculates operating points from saved curves, and replays every candidate decision.
+
+```powershell
+.\Run-Study.ps1 -VerifyOnly -RunDirectory .\evidence\contact-study
+```
+
+A repeated invocation with the same run directory resumes from completed tool calls. Use a fresh directory for a new search or a changed implementation. Live sources can change, and a fresh model call can choose a different admissible action. Offline replay verifies whether the archived evidence supports the archived decision.
+
+## Run the tests and replay the evidence
+
+From the repository root, these commands create a Python 3.12 environment, run the six regression tests, and audit all three archived studies. After dependency installation, these checks run offline. The tests exercise unit conversion, missing evidence, numerical disagreement, and artifact integrity.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pvagent verify --run-dir evidence/contact-study
+.\.venv\Scripts\python.exe -m pvagent verify --run-dir evidence/catalog-example
+.\.venv\Scripts\python.exe -m pvagent verify --run-dir evidence/tandem-reference
+```
+
+The two contact studies should replay as `TARGET_MET`. The tandem calculation should replay as `REFERENCE_ONLY`. It returned 45.0600% for an ideal series-connected pair with 1.73 eV and 1.12 eV band gaps, compared with a published radiative limit of 45.1%. [Tandem result](evidence/tandem-reference/result.json) · [Published comparison](https://www.lmpv.nl/wp-content/uploads/2021/02/Chapter7.pdf)
+
+## How the agent works
+
+One LangGraph node asks the local language model to choose from callable tools and admissible design proposals. Another executes the chosen call and returns its observation to the model. The graph cycles until the deterministic critic accepts a design or a recorded external or numerical condition prevents further progress. The model has no completion tool. Query order, resistance proposals, and the number of trials can vary. [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+
+| Capability | Implementation and evidence |
+|---|---|
+| Published work | arXiv Atom search with a fallback to arXiv's search site. Semantic Scholar supports keyword search and direct DOI retrieval. Each successful response carries source identifiers. Optional `S2_API_KEY` authenticates shared-rate-limit requests. |
+| Materials properties | NOMAD entries API queries the reduced Hill formula and saves matching entry IDs, available band gaps, and reported device metrics. A successful composition query is mandatory before that composition can be simulated. An API error leaves this prerequisite unmet. |
+| General web search | Exa's hosted MCP web-search tool retrieves sources outside the specialist indexes. Raw responses and normalized source links are archived. |
+| Primary simulation | Solcore's `solar_cell_solver` executes a calibrated two-diode junction, including the specified terminal resistance. The run saves the computed J–V curve, calibration parameters, and numerical figures of merit. |
+| Independent solver | SCAPS runs the author-released multilayer drift-diffusion deck in a private copy of the installation. The adapter changes the terminal resistance, runs an illuminated sweep, checks the conditions, and parses the fresh native export with `pyscaps.iv.import_iv_data`. |
+| Critic and persistence | Both simulators must match four published baseline metrics. Each screening J–V curve receives a numerical verdict. A qualifying Solcore design is held for SCAPS. Acceptance requires both efficiency thresholds and all four agreement tolerances at the same design point. SQLite transactions, a per-run lock and hashed raw files support interruption and replay. |
+
+Read the [Solcore solver documentation](https://docs.solcore.solar/en/latest/Solvers/solving_solar_cells.html), [pyscaps API examples](https://pypi.org/project/pyscaps/), [NOMAD API](https://nomad-lab.eu/prod/v1/api/v1/extensions/docs), [arXiv API](https://info.arxiv.org/help/api/index.html), [Semantic Scholar API](https://www.semanticscholar.org/product/api) and [Exa MCP implementation](https://github.com/exa-labs/exa-mcp-server).
+
+`TARGET_MET` is the only successful campaign status. A failed reference produces `REPRODUCTION_FAILED`. An unavailable required tool can produce `BLOCKED`, which is retryable. A finished search space with no qualifying design produces `SEARCH_EXHAUSTED`. The default resolution is 0.01 Ω·cm² across a finite interval. These outcomes preserve the numerical target.
+
+## Architecture precedents
+
+| Research system | Mechanism adopted here |
+|---|---|
+| **PeroMAS** | The authors bring published evidence, domain tools, simulation and analysis into a perovskite research loop. HelioLoop gives one planner access to those computational functions and stores returned evidence between decisions. [Wang et al., KDD 2026](https://doi.org/10.1145/3770855.3818858) |
+| **OSCAgent** | A planner, generator and experimenter retrieve earlier candidates and feed evaluations into later proposals in organic photovoltaics. HelioLoop's resistance proposals use the latest simulated maximum-power current and efficiency shortfall. [Hu et al., arXiv](https://arxiv.org/abs/2602.04510) |
+| **TeLLAgent** | A supervisor and executor handle planning and structured tool invocation in a system demonstrated on organic materials. Here one model chooses an action identifier. Code resolves the arguments, checks admissibility and executes the solver. [Sun et al., Chemical Science 2026](https://doi.org/10.1039/D5SC09883A) |
+| **Guo et al.** | The authors coupled four agents with evidence on absorbers, transport materials and interfaces, then characterized the devices experimentally. HelioLoop keeps absorber identity, interface assumptions and the tested terminal-loss change explicit. Stability or durability would require their own evidence. [Science 2026](https://doi.org/10.1126/science.aef1620) |
+
+## Additional studies
+
+The package includes a published ideal two-terminal perovskite/silicon reference and a catalog interface for independently parameterized single-junction studies. The operator guide gives the inputs, commands, units and applicability limits. Each prospective catalog has its own immutable study identity, known-device reproduction and same-design SCAPS check. [Operator guide](OPERATOR.md)
+
+| To inspect or change | Start here |
+|---|---|
+| How the planner chooses a tool | [LangGraph agent](pvagent/agent.py) |
+| How the scientific pass/fail decision is calculated | [Deterministic critic](pvagent/critic.py) · [Frozen protocol](protocol/benchmark.json) |
+| Current signs, units, simulation parameters and SCAPS parsing | [Device models](pvagent/physics.py) |
+| Tool calls and solver outputs from the demonstration | [SQLite action journal](evidence/contact-study/journal.sqlite3) · [Per-call artifacts](evidence/contact-study/calls/) |
+| Inputs for a prospective screening study | [Example study catalog](example-study.json) · [Operator guide](OPERATOR.md) |
+
+## License and attribution
+
+The repository carries the [Apache License 2.0](LICENSE). The authors’ reference model and spreadsheet carry their original [MIT license](reference/LICENSE.txt). Cite Saygili et al. when using those device inputs or comparing against their simulations. [Paper](https://doi.org/10.1039/D5DT02879E) · [Authors’ pinned source](https://github.com/ODTUGUNAM/Mixed-SnPb-Perovskite-Simulation/tree/a718f4e801793d708e07a7515ab4d6f5e4de8b32)

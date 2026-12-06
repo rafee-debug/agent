@@ -1,0 +1,130 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/3vakIzl4mIYa20kQIOqtOaStyzY</id>
+  <title>arXiv Query: search_query=all:FA0.7MA0.3Pb0.5Sn0.5I3 OR all:solar OR all:cell&amp;id_list=&amp;start=0&amp;max_results=4</title>
+  <updated>2026-12-06T05:15:54Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:FA0.7MA0.3Pb0.5Sn0.5I3+OR+(all:solar+OR+all:cell)&amp;start=0&amp;max_results=4&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>4</opensearch:itemsPerPage>
+  <opensearch:totalResults>163658</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/1905.08024v1</id>
+    <title>Novel high efficiency quadruple junction solar cell with current matching and quantum efficiency simulations</title>
+    <updated>2019-03-23T16:41:02Z</updated>
+    <link href="https://arxiv.org/abs/1905.08024v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1905.08024v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>A high theoretical efficiency of 47.2% was achieved by a novel combination of In0.51Ga0.49P, GaAs, In0.24Ga0.76As and In0.19Ga0.81Sb subcell layers in a simulated quadruple junction solar cell under 1 sun concentration. The electronic bandgap of these materials are 1.9 eV, 1.42 eV, 1.08 eV and 0.55 eV respectively. This unique arrangement enables the cell absorb photons from ultraviolet to deep infrared wavelengths of the sunlight. Emitter and base thicknesses of the subcells and doping levels of the materials were optimized to maintain the same current in all the four junctions and to obtain the highest conversion efficiency. The short-circuit current density, open circuit voltage and fill factor of the solar cell are 14.7 mA/cm2, 3.38 V and 0.96 respectively. In our design, we considered 1 sun, AM 1.5 global solar spectrum.</summary>
+    <category term="physics.app-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.optics" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.space-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2019-03-23T16:41:02Z</published>
+    <arxiv:comment>11 pages, journal paper which introduces a multijunction solar cell achieving 47.2% efficiency</arxiv:comment>
+    <arxiv:primary_category term="physics.app-ph"/>
+    <arxiv:journal_ref>Solar Energy, Volume 139, 1 December 2016, Pages 100-107</arxiv:journal_ref>
+    <author>
+      <name>Mohammad Jobayer Hossain</name>
+    </author>
+    <author>
+      <name>Bibek Tiwari</name>
+    </author>
+    <author>
+      <name>Indranil Bhattacharya</name>
+    </author>
+    <arxiv:doi>10.1016/j.solener.2016.09.031</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.solener.2016.09.031" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2408.02330v1</id>
+    <title>SEP environment in the inner heliosphere from Solar Orbiter and Parker Solar Probe</title>
+    <updated>2024-08-05T09:14:48Z</updated>
+    <link href="https://arxiv.org/abs/2408.02330v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2408.02330v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The Sun drives a supersonic wind which inflates a giant plasma bubble in our very local interstellar neighborhood, the heliosphere. It is bathed in an extremely variable background of energetic ions and electrons which originate from a number of sources. Solar energetic particles (SEPs) are accelerated in the vicinity of the Sun, whereas shocks driven by solar disturbances are observed to accelerate energetic storm particles (ESPs). Moreover, a dilute population with a distinct composition forms the anomalous cosmic rays (ACRs) which are of a mixed interstellar-heliospheric origin. Particles are also accelerated at planetary bow shocks. We will present recent observations of energetic particles by Solar Orbiter and Parker Solar Probe, as well as other spacecraft that allow us to study the acceleration and transport of energetic particles at multiple locations in the inner heliosphere.</summary>
+    <category term="astro-ph.SR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.space-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-08-05T09:14:48Z</published>
+    <arxiv:comment>10 pages, one figure, proceedings IAU Symposium 388</arxiv:comment>
+    <arxiv:primary_category term="astro-ph.SR"/>
+    <arxiv:journal_ref>Proc. IAU 20 (2024) 206-215</arxiv:journal_ref>
+    <author>
+      <name>Robert F. Wimmer-Schweingruber</name>
+    </author>
+    <author>
+      <name>Javier Rodriguez-Pacheco</name>
+    </author>
+    <author>
+      <name>George C. Ho</name>
+    </author>
+    <author>
+      <name>Christina M. Cohen</name>
+    </author>
+    <author>
+      <name>Glenn M. Mason</name>
+    </author>
+    <author>
+      <name>the Solar Orbiter EPD</name>
+    </author>
+    <author>
+      <name>Parker Solar Probe ISIS teams</name>
+    </author>
+    <arxiv:doi>10.1017/S1743921324001698</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1017/S1743921324001698" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2103.13190v1</id>
+    <title>Axial vs. Radial Junction Nanowire Solar Cell</title>
+    <updated>2021-03-24T13:45:53Z</updated>
+    <link href="https://arxiv.org/abs/2103.13190v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2103.13190v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Both axial and radial junction nanowire solar cells have their challenges and advantages. However, so far, there is no review that explicitly provides a detailed comparative analysis of both axial and radial junction solar cells. This article reviews some of the recent results on axial and radial junction nanowire solar cells with an attempt to perform a comparative study between the optical and device behavior of these cells. In particular, we start by reviewing different results on how the absorption can be tuned in axial and radial junction solar cells. We also discuss results on some of the critical device concepts that are required to achieve high efficiency in axial and radial junction solar cells. We include a section on new device concepts that can be realized in nanowire structures. Finally, we conclude this review by discussing a few of the standing challenges of nanowire solar cells.</summary>
+    <category term="cond-mat.mes-hall" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-03-24T13:45:53Z</published>
+    <arxiv:comment>It is a comparative review on axial vs. radial junction solar cell</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mes-hall"/>
+    <author>
+      <name>Vidur Raj</name>
+    </author>
+    <author>
+      <name>Hark Hoe Tan</name>
+    </author>
+    <author>
+      <name>Chennupati Jagadish</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1606.00335v2</id>
+    <title>Dynamic electrical behavior of halide perovskite based solar cells</title>
+    <updated>2016-09-15T13:24:28Z</updated>
+    <link href="https://arxiv.org/abs/1606.00335v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1606.00335v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>A dynamic electrical model is introduced to investigate the hysteretic effects in the I-V characteristics of perovskite based solar cells. By making a simple ansatz for the polarization relaxation, our model is able to reproduce qualitatively and quantitatively detailed features of measured I-V characteristics. Pre-poling effects are discussed, pointing out the differences between initially over- and under-polarized samples. In particular, the presence of the current over-shoot observed in the reverse characteristics is correlated with the solar cell pre-conditioning. Furthermore, the dynamic hysteresis is analyzed with respect to changing the bias scan rate, the obtained results being consistent with experimentally reported data: the hysteresis amplitude is maximum at intermediate scan rates, while at very slow and very fast ones it becomes negligible. The effects induced by different relaxation time scales are assessed. The proposed dynamic electrical model offers a comprehensive view of the solar cell operation, being a practical tool for future calibration of tentative microscopic descriptions.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2016-06-01T16:00:54Z</published>
+    <arxiv:comment>8 pages, 6 figures, Supplemental material, to appear in Solar Energy Materials &amp; Solar Cells</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <arxiv:journal_ref>Solar Energy Materials &amp; Solar Cells 159, 197 (2017)</arxiv:journal_ref>
+    <author>
+      <name>George Alexandru Nemnes</name>
+    </author>
+    <author>
+      <name>Cristina Besleaga</name>
+    </author>
+    <author>
+      <name>Andrei Gabriel Tomulescu</name>
+    </author>
+    <author>
+      <name>Ioana Pintilie</name>
+    </author>
+    <author>
+      <name>Lucian Pintilie</name>
+    </author>
+    <author>
+      <name>Kristinn Torfason</name>
+    </author>
+    <author>
+      <name>Andrei Manolescu</name>
+    </author>
+    <arxiv:doi>10.1016/j.solmat.2016.09.012</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.solmat.2016.09.012" title="doi"/>
+  </entry>
+</feed>

@@ -1,0 +1,7 @@
+# Preserve evidence and implementation byte hashes across Git checkouts.
+pvagent/** -text
+protocol/** -text
+reference/** -text
+evidence/** -text
+example-study.json -text
+

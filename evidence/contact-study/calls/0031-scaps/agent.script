@@ -1,0 +1,14 @@
+// SCAPS script
+set quitscript.quitSCAPS
+set script_display_mode.fully_suppressed
+load allscapssettingsfile pvcase.scaps
+clear actions
+action iv.doiv
+action iv.startV -0.20
+action iv.stopV 0.90
+action iv.increment 0.005
+action iv.continueafterVoc
+action light
+calculate singleshot
+save results.iv pvrun.iv
+set quitscript.quitSCAPS

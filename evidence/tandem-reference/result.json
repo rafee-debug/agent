@@ -1,0 +1,28 @@
+{
+  "status": "REFERENCE_ONLY",
+  "output": {
+    "kind": "Published ideal two-terminal reference only",
+    "temperature_K": 300.0,
+    "gap_eV": [
+      1.73,
+      1.12
+    ],
+    "photocurrents_mA_cm2": [
+      21.665240763007272,
+      22.15090077908956
+    ],
+    "metrics": {
+      "voc_V": 2.305298861435359,
+      "jsc_mA_cm2": 21.665240763007276,
+      "ff_pct": 90.21955144578247,
+      "pce_pct": 45.06002402826241,
+      "vmpp_V": 2.1165,
+      "jmpp_mA_cm2": 21.289876696556775
+    },
+    "literature_limit_pct": 45.1,
+    "difference_pp": -0.039975971737590044,
+    "source": "https://www.lmpv.nl/wp-content/uploads/2021/02/Chapter7.pdf",
+    "assumptions": "One sun. Perfect step absorption, two disjoint photon bands, radiative-only diodes, ideal interconnect, no luminescent coupling. Efficiency normalized to 1000 W/m2.",
+    "curve": "calls/0002-tandem_reference/curve.csv"
+  }
+}

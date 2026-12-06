@@ -1,0 +1,54 @@
+{
+  "format": "pv-study-v1",
+  "scope": "Example catalog replicating the known mixed Pb/Sn contact-loss case at one sun and 300 K.",
+  "spectrum": "AM1.5G",
+  "temperature_K": 300,
+  "incident_W_m2": 1000,
+  "target_pct": 10.0,
+  "reference_doi": "10.1039/D5DT02879E",
+  "reference_id": "published",
+  "published": {
+    "voc_V": 0.696081,
+    "jsc_mA_cm2": 22.66390839,
+    "ff_pct": 59.4003,
+    "pce_pct": 9.3709
+  },
+  "cases": [
+    {
+      "composition": "FA0.7MA0.3Pb0.5Sn0.5I3",
+      "hill_formula": "C10H53I30N17Pb5Sn5",
+      "deck": "reference/published.scaps",
+      "deck_sha256": "086e76acfdd330e69eac0732ea07a8286729d13879ab675f3dc617c07d3fc161",
+      "two_diode_SI": {
+        "n1": 1.0,
+        "n2": 1.5712110041310305,
+        "j01": 1.373655623519035e-19,
+        "j02": 6.6490167653489114e-06,
+        "R_shunt": 0.014745606539891473,
+        "jsc": 232.10815463446622
+      },
+      "parameter_source": "Effective one-sun fit to 61 published non-landmark J-V points. See pvagent/physics.py calibration and DOI 10.1039/D5DT02879E.",
+      "deck_source": "https://github.com/ODTUGUNAM/Mixed-SnPb-Perovskite-Simulation/tree/a718f4e801793d708e07a7515ab4d6f5e4de8b32",
+      "id": "published",
+      "rs_ohm_cm2": 3.67
+    },
+    {
+      "composition": "FA0.7MA0.3Pb0.5Sn0.5I3",
+      "hill_formula": "C10H53I30N17Pb5Sn5",
+      "deck": "reference/published.scaps",
+      "deck_sha256": "086e76acfdd330e69eac0732ea07a8286729d13879ab675f3dc617c07d3fc161",
+      "two_diode_SI": {
+        "n1": 1.0,
+        "n2": 1.5712110041310305,
+        "j01": 1.373655623519035e-19,
+        "j02": 6.6490167653489114e-06,
+        "R_shunt": 0.014745606539891473,
+        "jsc": 232.10815463446622
+      },
+      "parameter_source": "Effective one-sun fit to 61 published non-landmark J-V points. See pvagent/physics.py calibration and DOI 10.1039/D5DT02879E.",
+      "deck_source": "https://github.com/ODTUGUNAM/Mixed-SnPb-Perovskite-Simulation/tree/a718f4e801793d708e07a7515ab4d6f5e4de8b32",
+      "id": "reduced-resistance",
+      "rs_ohm_cm2": 1.54
+    }
+  ]
+}

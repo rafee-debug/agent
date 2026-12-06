@@ -1,0 +1,112 @@
+{
+  "status": "TARGET_MET",
+  "message": "",
+  "scope": "Example catalog replicating the known mixed Pb/Sn contact-loss case at one sun and 300 K.",
+  "reproduction": {
+    "scaps": {
+      "absolute_errors": {
+        "voc_V": 0.00033174350124620666,
+        "jsc_mA_cm2": 0.001799200725429273,
+        "ff_pct": 0.000510053797540877,
+        "pce_pct": 0.0038437347739996852
+      },
+      "passed": true
+    },
+    "solcore": {
+      "absolute_errors": {
+        "voc_V": 0.0001610650529891844,
+        "jsc_mA_cm2": 0.016757131006844617,
+        "ff_pct": 0.0014915769973242732,
+        "pce_pct": 0.004955666745230403
+      },
+      "passed": true
+    }
+  },
+  "reference_validated": true,
+  "checks": {
+    "published": {
+      "at_or_above_target": {
+        "scaps": false,
+        "solcore": false
+      },
+      "agreement": {
+        "absolute_errors": {
+          "voc_V": 0.00017067844825702227,
+          "jsc_mA_cm2": 0.014957930281415344,
+          "ff_pct": 0.00200163079486515,
+          "pce_pct": 0.008799401519230088
+        },
+        "passed": true
+      }
+    },
+    "reduced-resistance": {
+      "at_or_above_target": {
+        "solcore": true,
+        "scaps": true
+      },
+      "agreement": {
+        "absolute_errors": {
+          "voc_V": 0.00017082269864376887,
+          "jsc_mA_cm2": 0.004064715289214149,
+          "ff_pct": 0.027456862430348394,
+          "pce_pct": 0.008641009204209738
+        },
+        "passed": true
+      }
+    }
+  },
+  "accepted_designs": [
+    "reduced-resistance"
+  ],
+  "target_pct": 10.0,
+  "measurements": [
+    {
+      "engine": "scaps",
+      "case": "published",
+      "rs": 3.67,
+      "voc_V": 0.6964127435012462,
+      "jsc_mA_cm2": 22.66210918927457,
+      "ff_pct": 59.40081005379754,
+      "pce_pct": 9.374743734774,
+      "vmpp_V": 0.52439,
+      "jmpp_mA_cm2": 17.8774266,
+      "curve": "calls/0035-scaps/curve.csv"
+    },
+    {
+      "engine": "solcore",
+      "case": "published",
+      "rs": 3.67,
+      "voc_V": 0.6962420650529891,
+      "jsc_mA_cm2": 22.647151258993155,
+      "ff_pct": 59.39880842300268,
+      "pce_pct": 9.36594433325477,
+      "vmpp_V": 0.523,
+      "jmpp_mA_cm2": 17.908115359951758,
+      "curve": "calls/0041-solcore/curve.csv"
+    },
+    {
+      "engine": "solcore",
+      "case": "reduced-resistance",
+      "rs": 1.54,
+      "voc_V": 0.6962419035226419,
+      "jsc_mA_cm2": 22.97091119544771,
+      "ff_pct": 62.88821853856197,
+      "pce_pct": 10.05790833321489,
+      "vmpp_V": 0.5545,
+      "jmpp_mA_cm2": 18.13869852698808,
+      "curve": "calls/0047-solcore/curve.csv"
+    },
+    {
+      "engine": "scaps",
+      "case": "reduced-resistance",
+      "rs": 1.54,
+      "voc_V": 0.6964127262212857,
+      "jsc_mA_cm2": 22.974975910736923,
+      "ff_pct": 62.91567540099232,
+      "pce_pct": 10.0665493424191,
+      "vmpp_V": 0.557177,
+      "jmpp_mA_cm2": 18.0670583,
+      "curve": "calls/0053-scaps/curve.csv"
+    }
+  ]
+}

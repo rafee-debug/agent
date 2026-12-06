@@ -1,0 +1,108 @@
+{
+  "status": "TARGET_MET",
+  "message": "",
+  "scope": "The published equimolar device and its terminal-loss variants. No claims about experimental performance, material stability, novel chemistry or fabricated contacts.",
+  "reproduction": {
+    "scaps": {
+      "absolute_errors": {
+        "voc_V": 0.00033174350124620666,
+        "jsc_mA_cm2": 0.001799200725429273,
+        "ff_pct": 0.000510053797540877,
+        "pce_pct": 0.0038437347739996852
+      },
+      "passed": true
+    },
+    "solcore": {
+      "absolute_errors": {
+        "voc_V": 0.0001610650529891844,
+        "jsc_mA_cm2": 0.016757131006844617,
+        "ff_pct": 0.0014915769973242732,
+        "pce_pct": 0.004955666745230403
+      },
+      "passed": true
+    }
+  },
+  "reference_validated": true,
+  "checks": {
+    "3.67": {
+      "at_or_above_target": {
+        "scaps": false,
+        "solcore": false
+      },
+      "agreement": {
+        "absolute_errors": {
+          "voc_V": 0.00017067844825702227,
+          "jsc_mA_cm2": 0.014957930281415344,
+          "ff_pct": 0.00200163079486515,
+          "pce_pct": 0.008799401519230088
+        },
+        "passed": true
+      }
+    },
+    "0.2": {
+      "at_or_above_target": {
+        "solcore": true,
+        "scaps": true
+      },
+      "agreement": {
+        "absolute_errors": {
+          "voc_V": 0.0001710406143097254,
+          "jsc_mA_cm2": 0.02155316564806853,
+          "ff_pct": 0.10633424045010997,
+          "pce_pct": 0.009961402133825459
+        },
+        "passed": true
+      }
+    }
+  },
+  "accepted_designs": [
+    0.2
+  ],
+  "target_pct": 10.0,
+  "measurements": [
+    {
+      "engine": "scaps",
+      "rs": 3.67,
+      "voc_V": 0.6964127435012462,
+      "jsc_mA_cm2": 22.66210918927457,
+      "ff_pct": 59.40081005379754,
+      "pce_pct": 9.374743734774,
+      "vmpp_V": 0.52439,
+      "jmpp_mA_cm2": 17.8774266,
+      "curve": "calls/0031-scaps/curve.csv"
+    },
+    {
+      "engine": "solcore",
+      "rs": 3.67,
+      "voc_V": 0.6962420650529891,
+      "jsc_mA_cm2": 22.647151258993155,
+      "ff_pct": 59.39880842300268,
+      "pce_pct": 9.36594433325477,
+      "vmpp_V": 0.523,
+      "jmpp_mA_cm2": 17.908115359951758,
+      "curve": "calls/0037-solcore/curve.csv"
+    },
+    {
+      "engine": "solcore",
+      "rs": 0.2,
+      "voc_V": 0.6962416527690265,
+      "jsc_mA_cm2": 23.179376355719985,
+      "ff_pct": 65.07346230311904,
+      "pce_pct": 10.501846422717374,
+      "vmpp_V": 0.5750000000000001,
+      "jmpp_mA_cm2": 18.264080735160647,
+      "curve": "calls/0043-solcore/curve.csv"
+    },
+    {
+      "engine": "scaps",
+      "rs": 0.2,
+      "voc_V": 0.6964126933833362,
+      "jsc_mA_cm2": 23.157823190071916,
+      "ff_pct": 65.17979654356915,
+      "pce_pct": 10.5118078248512,
+      "vmpp_V": 0.576352,
+      "jmpp_mA_cm2": 18.2385206,
+      "curve": "calls/0049-scaps/curve.csv"
+    }
+  ]
+}
