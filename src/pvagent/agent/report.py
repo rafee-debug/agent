@@ -83,7 +83,8 @@ def render_report(campaign: "Campaign", state: dict) -> str:
         "",
         f"- Objective: {objective.name} ({objective.title})",
         f"- Policy: {start['policy']}",
-        f"- Engine: {start['engine']}; code commit {start['git_commit']}",
+        f"- Engine: {start['engine']}; code commit {start['git_commit']}"
+        + (" with uncommitted changes to the code or locked files" if start.get("git_dirty") else ""),
         f"- Gates passed when the run started: {', '.join(start['gates_passed']) or 'none'}",
         f"- Report written: {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
         "",

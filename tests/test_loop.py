@@ -145,6 +145,122 @@ def test_audit_flags_simulation_before_lookup_and_ledger_edits(locks, tmp_path):
     assert {c["check"]: c["passed"] for c in audit_run(campaign.run_dir)["checks"]}["ledger_chain_intact"] is False
 
 
+# ----------------------------------------------- agent sessions and gates G4, G5
+
+@pytest.fixture
+def cli_env(locks, tmp_path, monkeypatch):
+    """The command line with canned HTTP answers, and gate status and evidence kept in a scratch directory."""
+    from pvagent import gates
+    from pvagent.agent import campaign as campaign_module
+
+    monkeypatch.setattr(campaign_module, "HttpClient", lambda *args, **kwargs: FakeHttp())
+    monkeypatch.setattr(gates, "repo_root", lambda: tmp_path)
+
+    def set_passed(*names):
+        (tmp_path / "gates").mkdir(exist_ok=True)
+        (tmp_path / "gates" / "status.json").write_text(json.dumps({
+            g: {"status": "passed", "target_sha256": locks.target_sha256, "cases_sha256": locks.cases_sha256} for g in names}))
+
+    set_passed("G0", "G1", "G2", "G3")
+    return set_passed
+
+
+def _cli_step(run, action, records=None):
+    from pvagent import cli
+
+    action = action(records) if callable(action) else action
+    return cli.main(["step", "--run", str(run), "--tool", action["tool"], "--args", json.dumps(action["args"])])
+
+
+def test_agent_session_steps_the_same_loop_and_g4_reads_its_ledger(locks, tmp_path, cli_env, capsys):
+    from pvagent import cli, gates
+
+    run = tmp_path / "session"
+    assert cli.main(["session", "--objective", "reproduction", "--driver", "test-model", "--run-dir", str(run)]) == 0
+    briefing = capsys.readouterr().out
+    assert load_system_prompt() in briefing and "## State after step 0" in briefing and f"step --run {run}" in briefing
+    assert all(f'"name": "{name}"' in briefing for name in TOOL_NAMES)
+    with pytest.raises(SystemExit, match="already holds a run"):
+        cli.main(["session", "--objective", "reproduction", "--driver", "other", "--run-dir", str(run)])
+    with pytest.raises(SystemExit, match="not valid JSON"):
+        cli.main(["step", "--run", str(run), "--tool", "search_literature", "--args", "{'query': 1}"])
+
+    assert _cli_step(run, lit(doi=FUTSCHER_DOI)) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("## State after step 1") and "## Result of your last action" in out and "NOT_MET" in out
+    unfinished = gates.recheck("G4", run)
+    assert unfinished["status"] == "failed"
+    assert {"benchmark_met_by_model_driven_loop", "stopped_by_benchmark", "audit:ended_by_rule"} <= set(unfinished["attempts"][0]["failed_checks"])
+
+    for case in locks.cases["cases"]:
+        assert _cli_step(run, reference(case["id"])) == 0
+    out = capsys.readouterr().out
+    assert "## RUN ENDED" in out and "Stop reason: benchmark after step 13." in out and "MET" in out
+    with pytest.raises(SystemExit, match="this run has ended"):
+        _cli_step(run, lit("one more"))
+    assert len([e for e in Ledger(run / "ledger.jsonl").read() if e["kind"] == "decision"]) == 13
+
+    entry = gates.recheck("G4", run)
+    assert entry["status"] == "passed", [c for c in entry["checks"] if not c["passed"]]
+    assert entry["policy"] == "agent:test-model" and "agent session" in entry["transport"]
+    assert [(a["run"], a["status"]) for a in entry["attempts"]] == [("session", "passed")]
+    assert (tmp_path / "gates" / "evidence" / "G4" / "session" / "ledger.jsonl").exists()
+    assert "G4" in gates.passed_gates(locks)
+
+    # the same actions without a language model behind them do not pass
+    operator = tmp_path / "operator"
+    assert cli.main(["step", "--run", str(operator), "--objective", "reproduction", "--tool", "search_literature",
+                     "--args", json.dumps(lit(doi=FUTSCHER_DOI)["args"])]) == 0
+    assert json.loads(capsys.readouterr().out)["benchmark"]["status"] == "NOT_MET"
+    entry = gates.recheck("G4", operator)
+    assert entry["status"] == "failed" and "run_was_model_driven" in entry["attempts"][-1]["failed_checks"]
+    assert [a["run"] for a in entry["attempts"]] == ["session", "operator"]
+
+
+def test_g5_waits_for_scaps_and_passes_only_after_ingestion(locks, tmp_path, cli_env, capsys):
+    pytest.importorskip("pyscaps")
+    from pvagent import cli, gates
+    from pvagent.agent.campaign import closed_reason
+
+    early = tmp_path / "early"
+    cli.main(["session", "--objective", "screening", "--driver", "test-model", "--run-dir", str(early)])
+    cli_env("G0", "G1", "G2", "G3", "G4")
+    run = tmp_path / "screen"
+    cli.main(["session", "--objective", "screening", "--driver", "test-model", "--run-dir", str(run)])
+    for directory in (early, run):
+        for action in (lit(), dbq(), cand(), prepare()):
+            _, records, _ = load_records(directory)
+            assert _cli_step(directory, action, records) == 0
+    assert "## RUN ENDED" in capsys.readouterr().out
+    assert "it accepts only the ingestion of SCAPS-1D results" in closed_reason(Ledger(run / "ledger.jsonl").read(), lit())
+
+    before_g4 = gates.recheck("G5", early, save=False)
+    assert before_g4["status"] == "failed" and [c["check"] for c in before_g4["checks"] if not c["passed"]] == [
+        "run_started_after_g4", "cross_validated_by_scaps"]
+    pending = gates.recheck("G5", run)
+    assert pending["status"] == "pending" and "awaits an external run" in pending["detail"]
+    assert (tmp_path / "gates" / "evidence" / "G5" / "screen" / "scaps" / "sim-0001" / "README.md").exists()
+    assert "G5" not in gates.passed_gates(locks)
+
+    _, records, _ = load_records(run)
+    record = records.simulations[-1]
+    for name, (voltage, current) in zip(("top", "bottom"), synthetic_subcell_curves(record)):
+        write_synthetic_scaps_iv(run / "scaps" / record.record_id / "results" / f"{record.record_id}_{name}.iv", voltage, current)
+    assert cli.main(["scaps-ingest", "--run", str(run), "--record", record.record_id]) == 0
+    passed = gates.recheck("G5", run)
+    assert passed["status"] == "passed", [c for c in passed["checks"] if not c["passed"]]
+    assert [a["status"] for a in passed["attempts"]] == ["passed"] and "G5" in gates.passed_gates(locks)
+
+
+def test_audit_flags_an_action_taken_after_the_loop_stopped(locks, tmp_path):
+    campaign = _campaign(locks, tmp_path, "lookup", [lit(), lit(doi=FUTSCHER_DOI), dbq(database="aflow")])
+    assert campaign.run()["stop_reason"] == "benchmark"
+    assert audit_run(campaign.run_dir)["passed"]
+    Campaign.resume(campaign.run_dir, ScriptedPolicy([lit("after the stop")]), locks=locks, http=FakeHttp()).run(max_new_steps=1)
+    checks = {c["check"]: c for c in audit_run(campaign.run_dir)["checks"]}
+    assert checks["no_action_after_stop"]["passed"] is False and "[4]" in checks["no_action_after_stop"]["detail"]
+
+
 # ------------------------------------------------------------- model-driven policy
 
 class FakeToolCallingModel:

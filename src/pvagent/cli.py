@@ -2,8 +2,10 @@
 
     pvagent target                         show the locked target
     pvagent gate status | run G3 | run all show or run phase gates
+    pvagent gate recheck G4 --run DIR      evaluate G4 or G5 on a recorded model-driven run
     pvagent run --objective screening      run a campaign (language model or script)
-    pvagent step --run DIR --tool ...      take one operator-chosen action in a campaign
+    pvagent session --objective ...        open a run for a tool-calling agent session to drive
+    pvagent step --run DIR --tool ...      take one action in a campaign (operator or agent session)
     pvagent scaps-ingest --run DIR ...     ingest SCAPS-1D results for a prepared candidate
     pvagent audit | replay | report        check, re-execute or re-render a recorded run
 """
@@ -51,11 +53,11 @@ def cmd_gate(args) -> int:
             print(f"{gate}  {state:<10}  {gates.TITLES[gate]}{'  - ' + detail if detail else ''}")
         return 0
     if args.action == "recheck":
-        if args.gate != "G5" or not args.run:
-            print("recheck is for G5 with --run <screening run directory>", file=sys.stderr)
+        if args.gate not in ("G4", "G5") or not args.run:
+            print("recheck is for G4 or G5 with --run <directory of a recorded model-driven run>", file=sys.stderr)
             return 2
-        entry = gates.recheck_g5(Path(args.run))
-        _print({k: entry[k] for k in ("gate", "status", "detail", "checks")})
+        entry = gates.recheck(args.gate, Path(args.run))
+        _print({k: entry.get(k) for k in ("gate", "status", "detail", "policy", "transport", "checks", "attempts")})
         return 0 if entry["status"] == "passed" else 1
     names = list(gates.GATES) if args.gate == "all" else [args.gate]
     code = 0
@@ -97,6 +99,8 @@ def cmd_run(args) -> int:
     locks = load_locks()
     objective = make_objective(args.objective, locks, max_steps=args.max_steps)
     run_dir = Path(args.run_dir) if args.run_dir else new_run_dir(args.objective)
+    if (run_dir / "ledger.jsonl").exists():
+        raise SystemExit(f"{run_dir} already holds a run; choose a new directory")
     campaign = Campaign(objective, _policy(args), run_dir, locks=locks, gates_passed=gates.passed_gates(locks),
                         allow_gate_override=args.dry_run_without_gates)
     state = campaign.run()
@@ -104,17 +108,48 @@ def cmd_run(args) -> int:
     return 0 if state["verdict"]["target_met"] else 1
 
 
-def _one_step(run_dir: Path, action: dict, objective_name: str | None, dry_run: bool = False) -> dict:
+def _command() -> str:
+    """How this program was started, for instructions that tell a session what to run next."""
+    program = Path(sys.argv[0])
+    return str(program) if program.name == "pvagent" else f"{sys.executable} -m pvagent.cli"
+
+
+def cmd_session(args) -> int:
+    """Open a run for a tool-calling agent session and print everything a language model is given."""
     from . import gates
-    from .agent.campaign import Campaign
+    from .agent.campaign import Campaign, new_run_dir
+    from .agent.objectives import make_objective
+    from .agent.policy import ScriptedPolicy, session_briefing
+    from .locks import load_locks
+
+    locks = load_locks()
+    run_dir = Path(args.run_dir) if args.run_dir else new_run_dir(f"{args.objective}-agent")
+    if (run_dir / "ledger.jsonl").exists():
+        raise SystemExit(f"{run_dir} already holds a run; choose a new directory")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    label = f"agent:{args.driver}"
+    campaign = Campaign(make_objective(args.objective, locks), ScriptedPolicy([], label=label), run_dir, locks=locks,
+                        gates_passed=gates.passed_gates(locks))
+    campaign.open()
+    print(session_briefing(_command(), run_dir, label, campaign.objective.describe(locks), campaign.brief()))
+    return 0
+
+
+def _one_step(run_dir: Path, action: dict, objective_name: str | None, dry_run: bool = False) -> tuple:
+    from . import gates
+    from .agent.campaign import Campaign, closed_reason
     from .agent.objectives import make_objective
     from .agent.policy import ScriptedPolicy
     from .agent.report import write_report
+    from .ledger import Ledger
     from .locks import load_locks
 
     locks = load_locks()
     policy = ScriptedPolicy([action], label="operator")
     if (run_dir / "ledger.jsonl").exists():
+        ended = closed_reason(Ledger(run_dir / "ledger.jsonl").read(), action)
+        if ended:
+            raise SystemExit(f"no action taken: {ended}")
         campaign = Campaign.resume(run_dir, policy, locks=locks, gates_passed=gates.passed_gates(locks))
     else:
         if not objective_name:
@@ -125,12 +160,41 @@ def _one_step(run_dir: Path, action: dict, objective_name: str | None, dry_run: 
     state = campaign.run(max_new_steps=1)
     if state["stop_reason"] == "paused":
         write_report(campaign, state)
-    return state
+    return campaign, state
+
+
+def _agent_step_text(campaign, state: dict) -> str:
+    """What an agent session reads after a step: the next state brief, or the end of the run."""
+    from .agent.brief import build_brief
+    from .benchmark import Verdict
+
+    verdict, last = Verdict(**state["verdict"]), state["history"][-1]["result_text"]
+    if state["stop_reason"] == "paused":
+        return build_brief(campaign.objective, campaign.locks, campaign.ctx.records, verdict, state["step"], campaign.gates_passed, last)
+    return "\n".join([
+        "## Result of your last action", last, "",
+        "## RUN ENDED", f"Stop reason: {state['stop_reason']} after step {state['step']}.",
+        f"Benchmark verdict (computed, not judged): {verdict.status}: {verdict.reason}",
+        f"Report: {campaign.run_dir / 'report.md'}", "Take no further action.",
+    ])
 
 
 def cmd_step(args) -> int:
+    from .ledger import Ledger
+
     run_dir = Path(args.run)
-    state = _one_step(run_dir, {"tool": args.tool, "args": json.loads(args.args)}, args.objective, args.dry_run_without_gates)
+    if (args.args is None) == (args.args_file is None):
+        raise SystemExit("give the tool arguments with exactly one of --args and --args-file")
+    try:
+        tool_args = json.loads(args.args if args.args is not None else Path(args.args_file).read_text())
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"no action taken: the tool arguments are not valid JSON ({exc})")
+    if not isinstance(tool_args, dict):
+        raise SystemExit("no action taken: the tool arguments must be a JSON object")
+    campaign, state = _one_step(run_dir, {"tool": args.tool, "args": tool_args}, args.objective, args.dry_run_without_gates)
+    if str(Ledger(run_dir / "ledger.jsonl").read()[0]["payload"]["policy"]).startswith("agent:"):
+        print(_agent_step_text(campaign, state))
+        return 0
     last = state["history"][-1]
     _print({"step": last["step"], "tool": last["tool"], "ok": last["ok"], "result": json.loads(last["result_text"]) if last["result_text"].endswith("}") else last["result_text"],
             "benchmark": {"status": state["verdict"]["status"], "reason": state["verdict"]["reason"], "next_required": state["verdict"].get("next_required")},
@@ -142,7 +206,7 @@ def cmd_scaps_ingest(args) -> int:
     action = {"tool": "scaps_cross_validation", "args": {
         "rationale": "Ingest SCAPS-1D results supplied by the operator.", "action": "ingest", "record_id": args.record,
         "top_iv_file": args.top, "bottom_iv_file": args.bottom}}
-    state = _one_step(Path(args.run), action, None)
+    _, state = _one_step(Path(args.run), action, None)
     _print({"result": json.loads(state["history"][-1]["result_text"]),
             "benchmark": {"status": state["verdict"]["status"], "reason": state["verdict"]["reason"]}})
     return 0 if state["verdict"]["status"] == "CROSS_VALIDATED" else 1
@@ -206,11 +270,18 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--dry-run-without-gates", action="store_true", help="allow candidate runs before G3; none of them can count")
     run.set_defaults(func=cmd_run)
 
-    step = sub.add_parser("step", help="take one operator-chosen action")
+    session = sub.add_parser("session", help="open a run that a tool-calling agent session drives with `step`")
+    session.add_argument("--objective", required=True, choices=["lookup", "reproduction", "screening"])
+    session.add_argument("--driver", required=True, help="the model making the decisions, recorded in the ledger as agent:<driver>")
+    session.add_argument("--run-dir")
+    session.set_defaults(func=cmd_session)
+
+    step = sub.add_parser("step", help="take one action chosen by an operator or an agent session")
     step.add_argument("--run", required=True, help="run directory (created if new)")
     step.add_argument("--objective", choices=["lookup", "reproduction", "screening"], help="needed for a new run")
     step.add_argument("--tool", required=True)
-    step.add_argument("--args", required=True, help="JSON object of tool arguments")
+    step.add_argument("--args", help="JSON object of tool arguments")
+    step.add_argument("--args-file", help="file holding the JSON object of tool arguments")
     step.add_argument("--dry-run-without-gates", action="store_true")
     step.set_defaults(func=cmd_step)
 

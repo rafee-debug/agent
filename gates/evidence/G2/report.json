@@ -1,0 +1,369 @@
+{
+  "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim.",
+  "objective": "lookup",
+  "status": "MET",
+  "stop_reason": "benchmark",
+  "steps": 3,
+  "verdict": {
+    "objective": "lookup",
+    "status": "MET",
+    "stop": true,
+    "target_met": true,
+    "reason": "all known published items were retrieved",
+    "checks": [
+      {
+        "case": "literature_futscher2016",
+        "passed": true,
+        "detail": "ev-0002: DOI 10.1021/acsenergylett.6b00405 returned by semantic_scholar"
+      },
+      {
+        "case": "database_cspbi3_aflow",
+        "passed": true,
+        "detail": "ev-0003: aflow:299f52c8f153b71b band gap 1.4472 eV (published 1.4472)"
+      }
+    ],
+    "best_record_id": null,
+    "gap": null,
+    "next_required": null
+  },
+  "simulations": [],
+  "evidence": [
+    {
+      "evidence_id": "ev-0001",
+      "kind": "literature",
+      "query": {
+        "query": "Efficiency Limit of Perovskite/Si Tandem Solar Cells",
+        "doi": null,
+        "source": "auto",
+        "year_from": null
+      },
+      "sources_ok": [
+        "arxiv",
+        "openalex"
+      ],
+      "sources_failed": {
+        "semantic_scholar": "HTTP 429: {\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-k"
+      },
+      "items": [
+        {
+          "source": "arxiv",
+          "item_id": "arXiv:1706.08610v1",
+          "title": "The Sobering Reality of Perovskite/Si Tandem Solar Cells under Realistic Operating Conditions",
+          "doi": "10.1021/acsenergylett.7b00596",
+          "url": "http://arxiv.org/abs/1706.08610v1",
+          "year": 2017,
+          "data": {
+            "authors": [
+              "Moritz H. Futscher",
+              "Bruno Ehrler"
+            ],
+            "abstract": "Perovskite/Si tandem solar cells have the potential to considerably out-perform conventional solar cells. Under standard test conditions, perovskite/Si tandem solar cells already outperform the Si single junction. Under realistic conditions, however, as we show, those tandem solar cells are hardly more efficient than the Si cell alone. We model the performance of realistic perovskite/Si tandem solar cells under real-world climate conditions, by incorporating parasitic cell resistances, non-radi…"
+          }
+        },
+        {
+          "source": "arxiv",
+          "item_id": "arXiv:2604.24098v1",
+          "title": "Characterizing Fill Factor Limitations in Perovskite-Silicon Tandem Solar Cells",
+          "doi": null,
+          "url": "http://arxiv.org/abs/2604.24098v1",
+          "year": 2026,
+          "data": {
+            "authors": [
+              "Yueming Wang",
+              "Nan Sun",
+              "Chris Dreessen",
+              "Gaosheng Huang",
+              "Alexander Eberst"
+            ],
+            "abstract": "Perovskite-silicon tandem technology has exceeded the single junction theoretical efficiency limit. However, there is still distance to the thermodynamic limit mainly caused by the fill factor. This work presents a methodology to illustrate the mechanisms of FF loss in perovskite-Si monolithic tandem solar cells. Apart from the series resistance related loss characterized by electroluminescence, another loss factor is from the photoshunt, a phenomenon in which the parallel resistance apparently…"
+          }
+        },
+        {
+          "source": "arxiv",
+          "item_id": "arXiv:2207.00819v1",
+          "title": "Prospects for Perovskite/Silicon tandem solar cells to outperform c-Silicon solar cells at elevated temperatures",
+          "doi": null,
+          "url": "http://arxiv.org/abs/2207.00819v1",
+          "year": 2022,
+          "data": {
+            "authors": [
+              "Ganga Vinod Chittiboina",
+              "Pradeep R. Nair"
+            ],
+            "abstract": "Successful commercialization of Perovskite/Si tandem solar cells (P/Si TSCs) need a-priori estimation of technological benchmarks to outperform c-Si based technologies under field conditions. To this end, through detailed numerical simulations and analytical modeling, here we identify the limits of ion migration and lifetime degradation till which P/Si TSCs remain competitive. Our results unravel a unique scaling law for the evolution of the efficiency and the temperature coefficient of P/Si TS…"
+          }
+        },
+        {
+          "source": "arxiv",
+          "item_id": "arXiv:2504.10195v1",
+          "title": "Simulation of TOPCon/PERC Hybrid Bottom Structure for Perovskite/Silicon Tandem Solar Cells using Quokka3",
+          "doi": null,
+          "url": "http://arxiv.org/abs/2504.10195v1",
+          "year": 2025,
+          "data": {
+            "authors": [
+              "Eni Muka",
+              "Raşit Turan",
+              "Hisham Nasser"
+            ],
+            "abstract": "This work emphasizes the potential of perovskite/silicon tandem solar cells for increased power conversion efficiencies. By employing crystalline silicon (c-Si) as the bottom cell, particularly with p-type PERC technology, there are cost-effective and advantageous physical properties. However, traditional phosphorus-doped emitters in PERC Si bottom cells are hindered by high surface recombination, which limits their performance. This research introduces a novel hybrid PERC/TOPCon structure that…"
+          }
+        },
+        {
+          "source": "arxiv",
+          "item_id": "arXiv:2507.22803v1",
+          "title": "Design and Analysis of Plasmonic-Nanorod-Enhanced Lead-Free Inorganic Perovskite/Silicon Heterojunction Tandem Solar Cell Exceeding the Shockley-Queisser Limit",
+          "doi": null,
+          "url": "http://arxiv.org/abs/2507.22803v1",
+          "year": 2025,
+          "data": {
+            "authors": [
+              "Md. Sad Abdullah Sami",
+              "Arpan Sur",
+              "Ehsanur Rahman"
+            ],
+            "abstract": "The pursuit of sustainable and highly efficient energy conversion necessitates a transition from toxic and unstable materials to environmentally friendly alternatives. This work presents a simulation-based numerical investigation of a fully inorganic, lead-free tandem solar cell that employs cesium tin-germanium tri-iodide (CsSnGeI3) as the top cell absorber and crystalline silicon (c-Si) as the bottom cell absorber, configured in a silicon heterojunction (SHJ) arrangement. Utilizing CsSnGeI3 a…"
+          }
+        },
+        {
+          "source": "openalex",
+          "item_id": "W2529846333",
+          "title": "Efficiency Limit of Perovskite/Si Tandem Solar Cells",
+          "doi": "10.1021/acsenergylett.6b00405",
+          "url": "https://doi.org/10.1021/acsenergylett.6b00405",
+          "year": 2016,
+          "data": {
+            "authors": [
+              "Moritz H. Futscher",
+              "Bruno Ehrler"
+            ],
+            "venue": "ACS Energy Letters",
+            "citations": 390,
+            "abstract": null
+          }
+        },
+        {
+          "source": "openalex",
+          "item_id": "W2765749455",
+          "title": "ABX3 Perovskites for Tandem Solar Cells",
+          "doi": "10.1016/j.joule.2017.09.017",
+          "url": "https://doi.org/10.1016/j.joule.2017.09.017",
+          "year": 2017,
+          "data": {
+            "authors": [
+              "Miguel Anaya",
+              "Gabriel Lozano",
+              "Mauricio Ernesto Calvo",
+              "Hernán Míguez"
+            ],
+            "venue": "Joule",
+            "citations": 316,
+            "abstract": null
+          }
+        },
+        {
+          "source": "openalex",
+          "item_id": "W3196683018",
+          "title": "Perovskite/Si tandem solar cells: Fundamentals, advances, challenges, and novel applications",
+          "doi": "10.1002/sus2.25",
+          "url": "https://doi.org/10.1002/sus2.25",
+          "year": 2021,
+          "data": {
+            "authors": [
+              "Yuanhang Cheng",
+              "Liming Ding"
+            ],
+            "venue": "SusMat",
+            "citations": 193,
+            "abstract": "The world record device efficiency of single‐junction solar cells based on organic–inorganic hybrid perovskites has reached 25.5%. Further improvement in device power conversion efficiency (PCE) can be achieved by either optimizing perovskite films or designing novel device structures such as perovskite/Si tandem solar cells. With the marriage of perovskite and Si solar cells, a tandem device configuration is able to achieve a PCE exceeding the Shockley–Queisser limit of single‐junction solar c…"
+          }
+        },
+        {
+          "source": "openalex",
+          "item_id": "W2790401644",
+          "title": "Tandem perovskite solar cells",
+          "doi": "10.1016/j.rser.2018.01.005",
+          "url": "https://doi.org/10.1016/j.rser.2018.01.005",
+          "year": 2018,
+          "data": {
+            "authors": [
+              "Qamar Wali",
+              "Naveen Kumar Elumalai",
+              "Yaseen Iqbal",
+              "Ashraf Uddin",
+              "Rajan Jose"
+            ],
+            "venue": "Renewable and Sustainable Energy Reviews",
+            "citations": 168,
+            "abstract": null
+          }
+        },
+        {
+          "source": "openalex",
+          "item_id": "W2026534433",
+          "title": "Organic–Inorganic Halide Perovskites: Perspectives for Silicon-Based Tandem Solar Cells",
+          "doi": "10.1109/jphotov.2014.2355421",
+          "url": "https://doi.org/10.1109/jphotov.2014.2355421",
+          "year": 2014,
+          "data": {
+            "authors": [
+              "Philipp Löper",
+              "Bjoern Niesen",
+              "Soo-Jin Moon",
+              "Silvia Martín de Nicolás",
+              "Jakub Holovský"
+            ],
+            "venue": "IEEE Journal of Photovoltaics",
+            "citations": 161,
+            "abstract": "We investigate the efficiency potential of organic-inorganic halide perovskite/crystalline silicon tandem solar cells, a new class of photovoltaic devices targeting long-term cost reductions by ultrahigh conversion efficiencies. Methyl ammonium lead triiodide perovskite solar cells are particularly interesting as the top cell in Si-based tandem devices due to their suitable band gap, high photovoltage, and low sub-bandgap absorption. We derive optical models for a perovskite/Si tandem cell with…"
+          }
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev-0002",
+      "kind": "literature",
+      "query": {
+        "query": "doi lookup",
+        "doi": "10.1021/acsenergylett.6b00405",
+        "source": "auto",
+        "year_from": null
+      },
+      "sources_ok": [
+        "semantic_scholar"
+      ],
+      "sources_failed": {},
+      "items": [
+        {
+          "source": "semantic_scholar",
+          "item_id": "4757b53cc2ca81cd0edcb10af7bd11b60222a92c",
+          "title": "Efficiency Limit of Perovskite/Si Tandem Solar Cells",
+          "doi": "10.1021/acsenergylett.6b00405",
+          "url": "https://www.semanticscholar.org/paper/4757b53cc2ca81cd0edcb10af7bd11b60222a92c",
+          "year": 2016,
+          "data": {
+            "authors": [
+              "Moritz H. Futscher",
+              "B. Ehrler"
+            ],
+            "venue": "",
+            "citations": 307,
+            "abstract": null
+          }
+        }
+      ]
+    },
+    {
+      "evidence_id": "ev-0003",
+      "kind": "materials_database",
+      "query": {
+        "formula": "CsPbI3",
+        "elements": [
+          "Cs",
+          "I",
+          "Pb"
+        ],
+        "database": "aflow"
+      },
+      "sources_ok": [
+        "aflow"
+      ],
+      "sources_failed": {},
+      "items": [
+        {
+          "source": "aflow",
+          "item_id": "aflow:299f52c8f153b71b",
+          "title": "CsPbI3",
+          "doi": null,
+          "url": "http://aflowlib.duke.edu/AFLOWDATA/ICSD_WEB/CUB/Cs1I3Pb1_ICSD_161481",
+          "year": null,
+          "data": {
+            "database": "aflow",
+            "formula": "CsPbI3",
+            "space_group": 221,
+            "band_gap_eV": 1.4472,
+            "band_gap_type": "insulator-direct",
+            "method": "DFT PBE (AFLOW standard)",
+            "formation_enthalpy_eV_atom": null,
+            "catalog": "ICSD"
+          }
+        },
+        {
+          "source": "aflow",
+          "item_id": "aflow:d2b3189294e74d7d",
+          "title": "CsPbI3",
+          "doi": null,
+          "url": "http://aflowlib.duke.edu/AFLOWDATA/ICSD_WEB/ORCC/Cs1I3Pb1_ICSD_27979",
+          "year": null,
+          "data": {
+            "database": "aflow",
+            "formula": "CsPbI3",
+            "space_group": 63,
+            "band_gap_eV": 0,
+            "band_gap_type": "metal",
+            "method": "DFT PBE (AFLOW standard)",
+            "formation_enthalpy_eV_atom": -0.483522,
+            "catalog": "ICSD"
+          }
+        },
+        {
+          "source": "aflow",
+          "item_id": "aflow:0244787f3f7fd3d1",
+          "title": "CsPbI3",
+          "doi": null,
+          "url": "http://aflowlib.duke.edu/AFLOWDATA/LIB3_WEB/Cs_sv_GWIPb:PAW_PBE_KIN/ICSD_161480.ABC",
+          "year": null,
+          "data": {
+            "database": "aflow",
+            "formula": "CsPbI3",
+            "space_group": 62,
+            "band_gap_eV": null,
+            "band_gap_type": null,
+            "method": "DFT PBE (AFLOW standard)",
+            "formation_enthalpy_eV_atom": -1.05651,
+            "catalog": "LIB3"
+          }
+        },
+        {
+          "source": "aflow",
+          "item_id": "aflow:58881256179c9f8e",
+          "title": "CsPbI3",
+          "doi": null,
+          "url": "http://aflowlib.duke.edu/AFLOWDATA/LIB3_WEB/Cs_sv_GWIPb:PAW_PBE_KIN/ICSD_161481.ABC",
+          "year": null,
+          "data": {
+            "database": "aflow",
+            "formula": "CsPbI3",
+            "space_group": 221,
+            "band_gap_eV": null,
+            "band_gap_type": null,
+            "method": "DFT PBE (AFLOW standard)",
+            "formation_enthalpy_eV_atom": -1.02395,
+            "catalog": "LIB3"
+          }
+        },
+        {
+          "source": "aflow",
+          "item_id": "aflow:aa44252c81d91aae",
+          "title": "CsPbI3",
+          "doi": null,
+          "url": "http://aflowlib.duke.edu/AFLOWDATA/LIB3_WEB/Cs_sv_GWIPb:PAW_PBE_KIN/ICSD_27979.ABC",
+          "year": null,
+          "data": {
+            "database": "aflow",
+            "formula": "CsPbI3",
+            "space_group": 63,
+            "band_gap_eV": null,
+            "band_gap_type": null,
+            "method": "DFT PBE (AFLOW standard)",
+            "formation_enthalpy_eV_atom": -0.767285,
+            "catalog": "LIB3"
+          }
+        }
+      ]
+    }
+  ],
+  "cross_validations": [],
+  "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+  "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317"
+}

@@ -7,6 +7,10 @@ G3  simulation at toy scale: published detailed-balance results reproduced withi
 G4  the loop closed by a language model and the system prompt, on the reproduction objective
 G5  the locked target, with SCAPS-1D cross-validation
 
+G4 and G5 need a language model. `gate run` drives one through a provider API; `gate recheck --run` evaluates
+a run that a tool-calling agent session drove with `pvagent session` and `pvagent step`. Both are judged by the
+same checks, read from the run's ledger.
+
 A gate result is bound to the hashes of the locked files. Change a lock and every gate must be passed again.
 """
 
@@ -20,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .agent.audit import audit_run, replay_simulations
-from .agent.campaign import Campaign, new_run_dir
+from .agent.campaign import Campaign, code_state, load_records, new_run_dir
 from .agent.objectives import make_objective
 from .agent.policy import LLMPolicy, ScriptedPolicy, make_chat_model
 from .benchmark import evaluate_reproduction
@@ -79,13 +83,17 @@ def _audit_checks(run_dir: Path, require_lookup_first: bool) -> list[dict]:
     return [_check(f"audit:{c['check']}", c["passed"], c["detail"]) for c in audit["checks"]]
 
 
-def _keep_evidence(gate: str, run_dir: Path) -> str:
-    """Copy the ledger and report of a gate run into the repository, where they can be reviewed."""
+def _keep_evidence(gate: str, run_dir: Path, per_run: bool = False) -> str:
+    """Copy the ledger, report and any SCAPS-1D package of a gate run into the repository, where they can be reviewed."""
     target = repo_root() / "gates" / "evidence" / gate
+    if per_run:
+        target = target / run_dir.name
     target.mkdir(parents=True, exist_ok=True)
     for name in ("ledger.jsonl", "report.md", "report.json"):
         if (run_dir / name).exists():
             shutil.copyfile(run_dir / name, target / name)
+    if (run_dir / "scaps").is_dir():
+        shutil.copytree(run_dir / "scaps", target / "scaps", dirs_exist_ok=True)
     return str(target.relative_to(repo_root()))
 
 
@@ -154,15 +162,15 @@ def gate_g1(locks: Locks, **_) -> dict:
     checks.append(_check("alloy_query_refused_with_guidance", not alloy.ok and "end members" in (alloy.error or ""), (alloy.error or "")[:90]))
 
     web = call("web_search", query="perovskite silicon tandem solar cell record efficiency", max_results=3)
-    checks.append(_check("web_search_answers_or_reports_failure", web.ok or bool(web.error),
-                         f"backend {web.summary.get('backend')}" if web.ok else f"unavailable here: {str(web.summary.get('sources_failed'))[:150]}"))
+    checks.append(_check("web_search_returns_results", web.ok and bool(web.evidence and web.evidence.items),
+                         f"backend {web.summary.get('backend')}, {len(web.evidence.items)} results" if web.ok else f"unavailable: {str(web.summary.get('sources_failed'))[:150]}"))
     notes = []
     if "semantic_scholar" not in sources:
         notes.append("Semantic Scholar search was rate limited without an API key; set S2_API_KEY.")
     if "materials_project" not in ok:
         notes.append("Materials Project was not queried: set MP_API_KEY.")
-    if not web.ok:
-        notes.append("No keyless web-search backend returned relevant results from this machine; set TAVILY_API_KEY.")
+    if web.ok and web.summary.get("backend") == "wikipedia":
+        notes.append("General web-search backends returned nothing relevant from this machine; only the Wikipedia fallback answered. Set TAVILY_API_KEY for real web search.")
     return {"checks": checks, "run_dir": run_dir, "notes": notes}
 
 
@@ -239,6 +247,19 @@ def gate_g3(locks: Locks, **_) -> dict:
 
 # -------------------------------------------------------------------------- G4, G5
 
+# How a language model can reach the loop. The label of a session is given by whoever opens it;
+# nothing in a ledger can prove which model chose the actions, so the gate records the route.
+MODEL_ROUTES = {
+    "llm:": "provider tool-calling API through LangChain",
+    "agent:": "tool-calling agent session stepping the loop with `pvagent session` and `pvagent step`; model name as given when the session was opened",
+}
+AWAITING_SCAPS = "target met in Solcore; the SCAPS-1D package awaits an external run, then `pvagent scaps-ingest` and `pvagent gate recheck G5`"
+
+
+def model_route(policy: str) -> str | None:
+    return next((text for prefix, text in MODEL_ROUTES.items() if str(policy).startswith(prefix)), None)
+
+
 def _model_or_blocked(model_name: str | None) -> tuple[LLMPolicy | None, str | None]:
     try:
         return LLMPolicy(make_chat_model(model_name)), None
@@ -246,86 +267,141 @@ def _model_or_blocked(model_name: str | None) -> tuple[LLMPolicy | None, str | N
         return None, f"{type(exc).__name__}: {str(exc)[:300]}"
 
 
-def gate_g4(locks: Locks, model_name: str | None = None, **_) -> dict:
-    policy, problem = _model_or_blocked(model_name)
-    if policy is None:
-        return {"status": "blocked", "detail": f"no language model available ({problem})", "checks": []}
-    run_dir = new_run_dir("G4-llm-reproduction")
-    state = Campaign(make_objective("reproduction", locks), policy, run_dir, locks=locks, http=HttpClient(cache_dir() / "http")).run()
-    checks = [_check("benchmark_met_by_model_driven_loop", state["verdict"]["status"] == "MET", state["verdict"]["reason"]),
-              _check("stopped_by_benchmark", state["stop_reason"] == "benchmark", f"stop reason {state['stop_reason']} at step {state['step']}")]
-    checks += _audit_checks(run_dir, require_lookup_first=True)
-    return {"checks": checks, "run_dir": run_dir, "policy": policy.label}
+def _recorded_run_checks(locks: Locks, run_dir: Path, objective_name: str) -> tuple[dict, Records, dict | None, list[dict]]:
+    """Checks every model-driven gate run must pass, read from its ledger."""
+    start, records, entries = load_records(run_dir)
+    end = next((e["payload"] for e in reversed(entries) if e["kind"] == "campaign_end"), None)
+    locked = make_objective(objective_name, locks)
+    asked = start.get("objective", {})
+    same = asked.get("name") == objective_name and sorted(asked.get("case_ids") or []) == sorted(locked.case_ids)
+    policy = str(start.get("policy"))
+    checks = [
+        _check("locked_objective_and_budget", same and asked.get("max_steps", 10**9) <= locked.max_steps,
+               f"objective {asked.get('name')}, {len(asked.get('case_ids') or [])} cases, at most {asked.get('max_steps')} steps "
+               f"(locked: {objective_name}, {len(locked.case_ids)} cases, {locked.max_steps} steps)"),
+        _check("run_was_model_driven", model_route(policy) is not None, f"policy {policy}"),
+    ]
+    return start, records, end, checks
 
 
-def gate_g5(locks: Locks, model_name: str | None = None, **_) -> dict:
-    policy, problem = _model_or_blocked(model_name)
-    if policy is None:
-        return {"status": "blocked", "detail": f"no language model available ({problem})", "checks": []}
-    run_dir = new_run_dir("G5-llm-screening")
-    state = Campaign(make_objective("screening", locks), policy, run_dir, locks=locks, http=HttpClient(cache_dir() / "http"),
-                     gates_passed=passed_gates(locks)).run()
-    status = state["verdict"]["status"]
-    checks = [_check("primary_criterion_met_in_solcore", state["verdict"]["target_met"], state["verdict"]["reason"]),
-              _check("cross_validated_by_scaps", status == "CROSS_VALIDATED", f"final status {status}")]
+def evaluate_g4(locks: Locks, run_dir: Path) -> dict:
+    """G4 on a recorded run: a language model drove the reproduction objective to the benchmark within the protocol."""
+    start, records, end, checks = _recorded_run_checks(locks, run_dir, "reproduction")
+    verdict = make_objective("reproduction", locks).evaluate(locks, records, set(start.get("gates_passed", [])))
+    checks += [
+        _check("benchmark_met_by_model_driven_loop", verdict.status == "MET", verdict.reason),
+        _check("stopped_by_benchmark", bool(end) and end["stop_reason"] == "benchmark",
+               f"stop reason {end['stop_reason']} after {end['steps']} steps" if end else "the run has not ended"),
+    ]
     checks += _audit_checks(run_dir, require_lookup_first=True)
-    out = {"checks": checks, "run_dir": run_dir, "policy": policy.label}
-    if status == "MET_SOLCORE_ONLY" and all(c["passed"] for c in checks if c["check"] != "cross_validated_by_scaps"):
-        out.update(status="pending", detail="target met in Solcore; the SCAPS-1D package awaits an external run, then `pvagent scaps-ingest` and `pvagent gate recheck G5`")
+    return {"checks": checks, "run_dir": run_dir, "policy": str(start.get("policy"))}
+
+
+def evaluate_g5(locks: Locks, run_dir: Path) -> dict:
+    """G5 on a recorded run: the locked target met in Solcore by a model-driven loop and confirmed by SCAPS-1D."""
+    start, records, _, checks = _recorded_run_checks(locks, run_dir, "screening")
+    verdict = make_objective("screening", locks).evaluate(locks, records, set(start.get("gates_passed", [])))
+    checks += [
+        _check("run_started_after_g4", "G4" in start.get("gates_passed", []), f"gates passed when the run started: {start.get('gates_passed')}"),
+        _check("primary_criterion_met_in_solcore", verdict.target_met, verdict.reason),
+        _check("cross_validated_by_scaps", verdict.status == "CROSS_VALIDATED", f"final status {verdict.status}"),
+    ]
+    checks += _audit_checks(run_dir, require_lookup_first=True)
+    out = {"checks": checks, "run_dir": run_dir, "policy": str(start.get("policy"))}
+    if verdict.status == "MET_SOLCORE_ONLY" and all(c["passed"] for c in checks if c["check"] != "cross_validated_by_scaps"):
+        out.update(status="pending", detail=AWAITING_SCAPS)
     return out
 
 
+EVALUATORS = {"G4": evaluate_g4, "G5": evaluate_g5}
+
+
+def _model_gate(gate: str, objective_name: str, locks: Locks, model_name: str | None) -> dict:
+    policy, problem = _model_or_blocked(model_name)
+    if policy is None:
+        return {"status": "blocked", "detail": f"no language model available ({problem})", "checks": []}
+    run_dir = new_run_dir(f"{gate}-llm-{objective_name}")
+    Campaign(make_objective(objective_name, locks), policy, run_dir, locks=locks, http=HttpClient(cache_dir() / "http"),
+             gates_passed=passed_gates(locks)).run()
+    return EVALUATORS[gate](locks, run_dir)
+
+
+def gate_g4(locks: Locks, model_name: str | None = None, **_) -> dict:
+    return _model_gate("G4", "reproduction", locks, model_name)
+
+
+def gate_g5(locks: Locks, model_name: str | None = None, **_) -> dict:
+    return _model_gate("G5", "screening", locks, model_name)
+
+
 RUNNERS = {"G0": gate_g0, "G1": gate_g1, "G2": gate_g2, "G3": gate_g3, "G4": gate_g4, "G5": gate_g5}
+
+
+def _entry(gate: str, locks: Locks, result: dict) -> dict:
+    checks = result.get("checks", [])
+    status = result.get("status") or ("passed" if checks and all(c["passed"] for c in checks) else "failed")
+    entry = {"gate": gate, "title": TITLES[gate], "status": status, "detail": result.get("detail", ""), "checks": checks,
+             "notes": result.get("notes", [])}
+    run_dir = Path(result["run_dir"]) if result.get("run_dir") else None
+    if run_dir:
+        entry["evidence"] = _keep_evidence(gate, run_dir, per_run=gate in EVALUATORS)
+    if result.get("policy"):
+        entry.update(policy=result["policy"], transport=model_route(result["policy"]))
+    entry.update(target_sha256=locks.target_sha256, cases_sha256=locks.cases_sha256, **code_state(),
+                 checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    if gate in EVALUATORS:
+        entry["attempts"] = _attempts(gate, locks, entry, run_dir)
+    return entry
+
+
+def _attempts(gate: str, locks: Locks, entry: dict, run_dir: Path | None) -> list[dict]:
+    """Every run evaluated for this gate against the current locked files, passed or not. The latest evaluation decides."""
+    previous = load_status().get(gate, {})
+    current = previous.get("target_sha256") == locks.target_sha256 and previous.get("cases_sha256") == locks.cases_sha256
+    attempts = list(previous.get("attempts", [])) if current else []
+    if run_dir:
+        attempts = [a for a in attempts if a["run"] != run_dir.name]
+        attempts.append({"run": run_dir.name, "policy": entry.get("policy"), "status": entry["status"], "checked_at": entry["checked_at"],
+                         "failed_checks": [c["check"] for c in entry["checks"] if not c["passed"]], "evidence": entry.get("evidence")})
+    return attempts
+
+
+def _save(gate: str, entry: dict) -> None:
+    status = load_status()
+    status[gate] = entry
+    status_path().parent.mkdir(exist_ok=True)
+    status_path().write_text(json.dumps({g: status[g] for g in GATES if g in status}, indent=2, ensure_ascii=False) + "\n")
+
+
+def _blocked_by_order(gate: str, locks: Locks) -> str | None:
+    index = GATES.index(gate)
+    if index > 0 and GATES[index - 1] not in passed_gates(locks):
+        return f"{GATES[index - 1]} has not passed for the current locked files"
+    return None
 
 
 def run_gate(gate: str, model_name: str | None = None, save: bool = True) -> dict:
     if gate not in RUNNERS:
         raise ValueError(f"unknown gate {gate}; choose from {GATES}")
     locks = load_locks()
-    index = GATES.index(gate)
-    done = passed_gates(locks)
-    entry: dict = {"gate": gate, "title": TITLES[gate]}
-    if index > 0 and GATES[index - 1] not in done:
-        entry.update(status="blocked", detail=f"{GATES[index - 1]} has not passed for the current locked files", checks=[])
-    else:
-        result = RUNNERS[gate](locks, model_name=model_name)
-        checks = result.get("checks", [])
-        status = result.get("status") or ("passed" if checks and all(c["passed"] for c in checks) else "failed")
-        entry.update(status=status, detail=result.get("detail", ""), checks=checks, notes=result.get("notes", []))
-        if result.get("run_dir"):
-            entry["evidence"] = _keep_evidence(gate, Path(result["run_dir"]))
-        if result.get("policy"):
-            entry["policy"] = result["policy"]
-    entry.update(
-        target_sha256=locks.target_sha256, cases_sha256=locks.cases_sha256,
-        git_commit=_git("rev-parse", "HEAD"), checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    )
+    blocked = _blocked_by_order(gate, locks)
+    result = {"status": "blocked", "detail": blocked, "checks": []} if blocked else RUNNERS[gate](locks, model_name=model_name)
+    entry = _entry(gate, locks, result)
     if save:
-        status = load_status()
-        status[gate] = entry
-        status_path().parent.mkdir(exist_ok=True)
-        status_path().write_text(json.dumps({g: status[g] for g in GATES if g in status}, indent=2, ensure_ascii=False) + "\n")
+        _save(gate, entry)
     return entry
 
 
-def recheck_g5(run_dir: Path) -> dict:
-    """Re-evaluate G5 on an existing screening run after SCAPS results were ingested."""
-    from .agent.campaign import load_records
-
+def recheck(gate: str, run_dir: Path, save: bool = True) -> dict:
+    """Evaluate G4 or G5 on a recorded model-driven run: an agent session, or a screening run after SCAPS-1D results were ingested."""
+    if gate not in EVALUATORS:
+        raise ValueError("only G4 and G5 are evaluated on recorded runs")
     locks = load_locks()
-    start, records, _ = load_records(run_dir)
-    verdict = make_objective("screening", locks).evaluate(locks, records, set(start["gates_passed"]))
-    checks = [_check("primary_criterion_met_in_solcore", verdict.target_met, verdict.reason),
-              _check("cross_validated_by_scaps", verdict.status == "CROSS_VALIDATED", f"final status {verdict.status}"),
-              _check("run_was_model_driven", str(start["policy"]).startswith("llm:"), f"policy {start['policy']}")]
-    checks += _audit_checks(run_dir, require_lookup_first=True)
-    entry = {"gate": "G5", "title": TITLES["G5"], "status": "passed" if all(c["passed"] for c in checks) else "failed", "detail": "",
-             "checks": checks, "evidence": _keep_evidence("G5", Path(run_dir)), "policy": start["policy"],
-             "target_sha256": locks.target_sha256, "cases_sha256": locks.cases_sha256,
-             "git_commit": _git("rev-parse", "HEAD"), "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    if "G4" not in passed_gates(locks):
-        entry.update(status="blocked", detail="G4 has not passed for the current locked files")
-    status = load_status()
-    status["G5"] = entry
-    status_path().write_text(json.dumps({g: status[g] for g in GATES if g in status}, indent=2, ensure_ascii=False) + "\n")
+    result = EVALUATORS[gate](locks, Path(run_dir))
+    blocked = _blocked_by_order(gate, locks)
+    if blocked:
+        result.update(status="blocked", detail=blocked)
+    entry = _entry(gate, locks, result)
+    if save:
+        _save(gate, entry)
     return entry

@@ -1,7 +1,8 @@
 """General web search: the fallback when the literature and database tools come up empty.
 
 Uses Tavily when TAVILY_API_KEY is set, otherwise the keyless `ddgs` meta-search
-package. Web hits are the weakest evidence the agent can hold.
+package, and Wikipedia's search API when neither returns anything relevant.
+Web hits are the weakest evidence the agent can hold.
 """
 
 from __future__ import annotations
@@ -63,6 +64,21 @@ def _ddgs(query: str, limit: int) -> tuple[list[EvidenceItem], str, dict[str, st
     raise HttpError("no web search backend returned relevant results: " + "; ".join(f"{k}: {v}" for k, v in errors.items()))
 
 
+def _wikipedia(ctx: ToolContext, query: str, limit: int) -> list[EvidenceItem]:
+    """Last resort when no general search backend answers: Wikipedia's public search API."""
+    data = ctx.http.get_json(
+        "https://en.wikipedia.org/w/api.php",
+        params={"action": "query", "list": "search", "srsearch": query, "srlimit": limit, "format": "json"},
+    )
+    items = []
+    for hit in data.get("query", {}).get("search", []):
+        snippet = re.sub(r"<[^>]+>", "", hit.get("snippet", ""))
+        items.append(EvidenceItem(source="web:wikipedia", title=hit.get("title"),
+                                  url="https://en.wikipedia.org/wiki/" + hit.get("title", "").replace(" ", "_"),
+                                  data={"snippet": snippet[:400]}))
+    return items
+
+
 def web_search(args: WebSearchArgs, ctx: ToolContext, evidence_id: str) -> ToolOutcome:
     failed: dict[str, str] = {}
     items: list[EvidenceItem] = []
@@ -78,6 +94,15 @@ def web_search(args: WebSearchArgs, ctx: ToolContext, evidence_id: str) -> ToolO
             failed.update(backend_errors)
         except HttpError as exc:
             failed["ddgs"] = str(exc)[:300]
+    if used is None:
+        try:
+            items = _wikipedia(ctx, args.query, args.max_results)
+            if items:
+                used = "wikipedia"
+            else:
+                failed["wikipedia"] = "no results"
+        except (HttpError, KeyError, ValueError) as exc:
+            failed["wikipedia"] = str(exc)[:160]
     if used is None:
         return ToolOutcome(tool="web_search", ok=False, summary={"sources_failed": failed}, error="web search unavailable")
     record = EvidenceRecord(

@@ -32,6 +32,28 @@ from .objectives import Objective, make_objective
 from .policy import Policy
 
 MAX_INVALID_STREAK = 3
+OPEN_STOPS = (None, "paused")
+
+
+def is_scaps_ingest(tool: str | None, args: dict | None) -> bool:
+    return tool == "scaps_cross_validation" and (args or {}).get("action") == "ingest"
+
+
+def closed_reason(entries: list[dict], action: dict | None = None) -> str | None:
+    """Why a recorded run accepts no further action, or None while it is open.
+
+    A run that stopped with a SCAPS-1D package awaiting its external run accepts exactly one kind of
+    action afterwards: ingesting those results.
+    """
+    last = next((e["payload"] for e in reversed(entries) if e["kind"] == "benchmark"), None)
+    if last is None or last["stop_reason"] in OPEN_STOPS:
+        return None
+    status = last["verdict"]["status"]
+    awaiting = status == "MET_SOLCORE_ONLY"
+    if awaiting and action and is_scaps_ingest(action.get("tool"), action.get("args")):
+        return None
+    tail = "; it accepts only the ingestion of SCAPS-1D results" if awaiting else ""
+    return f"this run has ended (stop reason {last['stop_reason']}, status {status}){tail}"
 
 
 class LoopState(TypedDict, total=False):
@@ -45,12 +67,21 @@ class LoopState(TypedDict, total=False):
     steps_this_run: int
 
 
-def _git_commit() -> str | None:
+CODE_PATHS = ("src", "TARGET.lock.json", "benchmarks", "pyproject.toml", "uv.lock")
+
+
+def _git(*args: str) -> str | None:
     try:
-        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_root(), capture_output=True, text=True, timeout=10)
-        return out.stdout.strip() or None
+        out = subprocess.run(["git", *args], cwd=repo_root(), capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def code_state() -> dict:
+    """The commit a run was made from, and whether the code or locked files differed from that commit."""
+    commit, changes = _git("rev-parse", "HEAD"), _git("status", "--porcelain", "--", *CODE_PATHS)
+    return {"git_commit": commit or None, "git_dirty": None if changes is None else bool(changes)}
 
 
 def new_run_dir(name: str) -> Path:
@@ -191,17 +222,27 @@ class Campaign:
             "cases_sha256": self.locks.cases_sha256,
             "engine": engine_version(),
             "pvagent_version": __version__,
-            "git_commit": _git_commit(),
+            **code_state(),
             "gates_passed": sorted(self.gates_passed),
             "gate_override": self.allow_gate_override,
             "claim_label": CLAIM_LABEL,
         }
 
+    def open(self) -> None:
+        """Write the start record of a new run."""
+        if not self.ledger.read():
+            self.ledger.append("campaign_start", self.start_payload())
+
+    def brief(self) -> str:
+        """The state brief the decision maker reads before the next step of a new or resumed run."""
+        history = self._initial["history"]
+        return build_brief(self.objective, self.locks, self.ctx.records, self._verdict(), self._initial["step"], self.gates_passed,
+                           history[-1]["result_text"] if history else None)
+
     def run(self, max_new_steps: int | None = None) -> LoopState:
         """Run until the benchmark, the agent, or a budget stops the loop."""
         self._max_new_steps = max_new_steps
-        if not self.ledger.read():
-            self.ledger.append("campaign_start", self.start_payload())
+        self.open()
         state: LoopState = {**self._initial, "verdict": self._verdict().model_dump(mode="json"), "steps_this_run": 0, "stop_reason": None}
         return self.graph.invoke(state, config={"recursion_limit": 4 * self.objective.max_steps + 20})
 

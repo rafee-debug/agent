@@ -1,0 +1,1612 @@
+{
+  "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim.",
+  "objective": "reproduction",
+  "status": "MET",
+  "stop_reason": "benchmark",
+  "steps": 13,
+  "verdict": {
+    "objective": "reproduction",
+    "status": "MET",
+    "stop": true,
+    "target_met": true,
+    "reason": "12 of 12 published cases reproduced within tolerance",
+    "checks": [
+      {
+        "case": "guillemoles2019_sq_1.10eV",
+        "passed": true,
+        "record": "sim-0001",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 32.902543290612186,
+            "published": 33.0,
+            "delta": -0.09745670938781359,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "jsc_mA_cm2",
+            "simulated": 44.22991563011457,
+            "published": 44.3,
+            "delta": -0.07008436988542854,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "ff_percent",
+            "simulated": 86.75838142873857,
+            "published": 86.8,
+            "delta": -0.041618571261423654,
+            "tolerance": 0.25,
+            "passed": true
+          },
+          {
+            "metric": "voc_V",
+            "simulated": 0.8577526922713248,
+            "published": 0.858,
+            "delta": -0.0002473077286752057,
+            "tolerance": 0.003,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.0975 (tolerance 0.15)"
+      },
+      {
+        "case": "guillemoles2019_sq_1.12eV",
+        "passed": true,
+        "record": "sim-0002",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 33.38950148589141,
+            "published": 33.4,
+            "delta": -0.010498514108590484,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "jsc_mA_cm2",
+            "simulated": 43.810828097525544,
+            "published": 43.9,
+            "delta": -0.08917190247445461,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "ff_percent",
+            "simulated": 86.97385997723201,
+            "published": 87.0,
+            "delta": -0.02614002276798999,
+            "tolerance": 0.25,
+            "passed": true
+          },
+          {
+            "metric": "voc_V",
+            "simulated": 0.8765968399706269,
+            "published": 0.877,
+            "delta": -0.00040316002937312856,
+            "tolerance": 0.003,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: jsc_mA_cm2 -0.0892 (tolerance 0.15)"
+      },
+      {
+        "case": "guillemoles2019_sq_1.42eV",
+        "passed": true,
+        "record": "sim-0003",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 33.14953530436448,
+            "published": 33.2,
+            "delta": -0.050464695635525914,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "jsc_mA_cm2",
+            "simulated": 32.051598025753975,
+            "published": 32.1,
+            "delta": -0.048401974246026214,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "ff_percent",
+            "simulated": 89.46286508092966,
+            "published": 89.5,
+            "delta": -0.037134919070339834,
+            "tolerance": 0.25,
+            "passed": true
+          },
+          {
+            "metric": "voc_V",
+            "simulated": 1.1564986433559745,
+            "published": 1.157,
+            "delta": -0.000501356644025508,
+            "tolerance": 0.003,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.0505 (tolerance 0.15)"
+      },
+      {
+        "case": "guillemoles2019_sq_1.55eV",
+        "passed": true,
+        "record": "sim-0004",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 31.43036730732357,
+            "published": 31.5,
+            "delta": -0.06963269267642858,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "jsc_mA_cm2",
+            "simulated": 27.26352622425459,
+            "published": 27.3,
+            "delta": -0.03647377574541011,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "ff_percent",
+            "simulated": 90.24900702616868,
+            "published": 90.3,
+            "delta": -0.05099297383131329,
+            "tolerance": 0.25,
+            "passed": true
+          },
+          {
+            "metric": "voc_V",
+            "simulated": 1.2778655754551311,
+            "published": 1.278,
+            "delta": -0.0001344245448688941,
+            "tolerance": 0.003,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.0696 (tolerance 0.15)"
+      },
+      {
+        "case": "guillemoles2019_sq_1.62eV",
+        "passed": true,
+        "record": "sim-0005",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 30.19593691063091,
+            "published": 30.3,
+            "delta": -0.1040630893690917,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "jsc_mA_cm2",
+            "simulated": 24.816498630489804,
+            "published": 24.9,
+            "delta": -0.08350136951019493,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "ff_percent",
+            "simulated": 90.62153826405537,
+            "published": 90.6,
+            "delta": 0.02153826405537984,
+            "tolerance": 0.25,
+            "passed": true
+          },
+          {
+            "metric": "voc_V",
+            "simulated": 1.3431878216848632,
+            "published": 1.343,
+            "delta": 0.0001878216848631986,
+            "tolerance": 0.003,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.1041 (tolerance 0.15)"
+      },
+      {
+        "case": "guillemoles2019_sq_1.77eV",
+        "passed": true,
+        "record": "sim-0006",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 27.727966761093292,
+            "published": 27.8,
+            "delta": -0.07203323890670887,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "jsc_mA_cm2",
+            "simulated": 20.470797247839844,
+            "published": 20.5,
+            "delta": -0.02920275216015611,
+            "tolerance": 0.15,
+            "passed": true
+          },
+          {
+            "metric": "ff_percent",
+            "simulated": 91.32644617870854,
+            "published": 91.3,
+            "delta": 0.02644617870853949,
+            "tolerance": 0.25,
+            "passed": true
+          },
+          {
+            "metric": "voc_V",
+            "simulated": 1.4837026848955082,
+            "published": 1.484,
+            "delta": -0.0002973151044918243,
+            "tolerance": 0.003,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.0720 (tolerance 0.15)"
+      },
+      {
+        "case": "ruhle2016_sq_max_1.34eV",
+        "passed": true,
+        "record": "sim-0007",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 33.1511700003548,
+            "published": 33.16,
+            "delta": -0.008829999645193709,
+            "tolerance": 0.15,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.0088 (tolerance 0.15)"
+      },
+      {
+        "case": "futscher2016_si_sq_1.12eV",
+        "passed": true,
+        "record": "sim-0008",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 33.48355515766488,
+            "published": 33.5,
+            "delta": -0.016444842335118892,
+            "tolerance": 0.15,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent -0.0164 (tolerance 0.15)"
+      },
+      {
+        "case": "futscher2016_2T_1.73eV",
+        "passed": true,
+        "record": "sim-0009",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 45.14590587663564,
+            "published": 45.1,
+            "delta": 0.04590587663563639,
+            "tolerance": 0.15,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent +0.0459 (tolerance 0.15)"
+      },
+      {
+        "case": "futscher2016_2T_1.55eV_80pct",
+        "passed": true,
+        "record": "sim-0010",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 41.510507072061685,
+            "published": 41.5,
+            "delta": 0.010507072061685108,
+            "tolerance": 0.15,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent +0.0105 (tolerance 0.15)"
+      },
+      {
+        "case": "futscher2016_4T_1.81eV",
+        "passed": true,
+        "record": "sim-0011",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 45.341014954718666,
+            "published": 45.3,
+            "delta": 0.04101495471866912,
+            "tolerance": 0.15,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent +0.0410 (tolerance 0.15)"
+      },
+      {
+        "case": "futscher2016_4T_1.55eV",
+        "passed": true,
+        "record": "sim-0012",
+        "metrics": [
+          {
+            "metric": "pce_percent",
+            "simulated": 43.74202067649877,
+            "published": 43.7,
+            "delta": 0.0420206764987654,
+            "tolerance": 0.15,
+            "passed": true
+          }
+        ],
+        "detail": "largest deviation: pce_percent +0.0420 (tolerance 0.15)"
+      }
+    ],
+    "best_record_id": null,
+    "gap": null,
+    "next_required": null
+  },
+  "simulations": [
+    {
+      "record_id": "sim-0001",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "guillemoles2019_sq_1.10eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.1,
+        "temperature_K": 300.0,
+        "emission": "front_only"
+      },
+      "spec_sha256": "a7435fcb75547fcef6a469a5c205507f7e7833e43c486ddba0ce4f9cbd6c873a",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 32.902543290612186,
+        "voc_V": 0.8577526922713248,
+        "jsc_mA_cm2": 44.22991563011457,
+        "ff_percent": 86.75838142873857,
+        "vmpp_V": 0.7692899533135389,
+        "jmpp_mA_cm2": 42.785792564307265,
+        "pmpp_mW_cm2": 32.914680364278695
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.1,
+          "photocurrent_mA_cm2": 44.22991563011457,
+          "j01_mA_cm2": 1.7223215566828647e-13,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.8577521476396274,
+          "voc_standalone_V": 0.8577521476396274
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 0.858 V vs Eg/q 1.100 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 0.8578 V vs radiative limit 0.8578 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 0.8578 V vs sum of radiative limits 0.8578 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 44.230 vs smallest subcell photocurrent 44.230 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 86.76 % vs ideal-diode bound 86.76 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 32.90 % vs single-junction Shockley-Queisser limit 32.90 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0001/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0002",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "guillemoles2019_sq_1.12eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.12,
+        "temperature_K": 300.0,
+        "emission": "front_only"
+      },
+      "spec_sha256": "987b3dae7b342da6c3dbe2e50eca86d8245e3d0f0ccdd7e51063243f347ec2ae",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 33.38950148589141,
+        "voc_V": 0.8765968399706269,
+        "jsc_mA_cm2": 43.810828097525544,
+        "ff_percent": 86.97385997723201,
+        "vmpp_V": 0.7875816603430853,
+        "jmpp_mA_cm2": 42.410609426713044,
+        "pmpp_mW_cm2": 33.401818188452765
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.12,
+          "photocurrent_mA_cm2": 43.810828097525544,
+          "j01_mA_cm2": 8.230297952562124e-14,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.8765960740417378,
+          "voc_standalone_V": 0.8765960740417378
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 0.877 V vs Eg/q 1.120 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 0.8766 V vs radiative limit 0.8766 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 0.8766 V vs sum of radiative limits 0.8766 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 43.811 vs smallest subcell photocurrent 43.811 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 86.97 % vs ideal-diode bound 86.97 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 33.39 % vs single-junction Shockley-Queisser limit 33.39 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0002/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0003",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "guillemoles2019_sq_1.42eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.42,
+        "temperature_K": 300.0,
+        "emission": "front_only"
+      },
+      "spec_sha256": "0581a1d9cdd1e1077c59322885c91306a774ab6bd3dcd5294a29b5e0edee3506",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 33.14953530436448,
+        "voc_V": 1.1564986433559745,
+        "jsc_mA_cm2": 32.051598025753975,
+        "ff_percent": 89.46286508092966,
+        "vmpp_V": 1.059997850724564,
+        "jmpp_mA_cm2": 31.284745969676575,
+        "pmpp_mW_cm2": 33.161763488321135
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.42,
+          "photocurrent_mA_cm2": 32.051598025753975,
+          "j01_mA_cm2": 1.1954898118299422e-18,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.1564975536784778,
+          "voc_standalone_V": 1.1564975536784778
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.156 V vs Eg/q 1.420 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.1565 V vs radiative limit 1.1565 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 1.1565 V vs sum of radiative limits 1.1565 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 32.052 vs smallest subcell photocurrent 32.052 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 89.46 % vs ideal-diode bound 89.46 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 33.15 % vs single-junction Shockley-Queisser limit 33.15 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0003/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0004",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "guillemoles2019_sq_1.55eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.55,
+        "temperature_K": 300.0,
+        "emission": "front_only"
+      },
+      "spec_sha256": "8dfcf1e2c3e8c06bcc32c24eab5241a4f65b0be830b352106b6345715dfb932e",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 31.43036730732357,
+        "voc_V": 1.2778655754551311,
+        "jsc_mA_cm2": 27.26352622425459,
+        "ff_percent": 90.24900702616868,
+        "vmpp_V": 1.1783797549309691,
+        "jmpp_mA_cm2": 26.682367202832378,
+        "pmpp_mW_cm2": 31.441961325451746
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.55,
+          "photocurrent_mA_cm2": 27.26352622425459,
+          "j01_mA_cm2": 9.298293229740808e-21,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.2778645011016776,
+          "voc_standalone_V": 1.2778645011016776
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.278 V vs Eg/q 1.550 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.2779 V vs radiative limit 1.2779 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 1.2779 V vs sum of radiative limits 1.2779 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 27.264 vs smallest subcell photocurrent 27.264 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 90.25 % vs ideal-diode bound 90.25 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 31.43 % vs single-junction Shockley-Queisser limit 31.43 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0004/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0005",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "guillemoles2019_sq_1.62eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.62,
+        "temperature_K": 300.0,
+        "emission": "front_only"
+      },
+      "spec_sha256": "7ca9c596eed8c75d7d05c90266412963394822c6c212d9c027bd98eb29ab8827",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 30.19593691063091,
+        "voc_V": 1.3431878216848632,
+        "jsc_mA_cm2": 24.816498630489804,
+        "ff_percent": 90.62153826405537,
+        "vmpp_V": 1.242666586981063,
+        "jmpp_mA_cm2": 24.308270528202286,
+        "pmpp_mW_cm2": 30.207075572693494
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.62,
+          "photocurrent_mA_cm2": 24.816498630489804,
+          "j01_mA_cm2": 6.763881355102475e-22,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.343186765122431,
+          "voc_standalone_V": 1.343186765122431
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.343 V vs Eg/q 1.620 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.3432 V vs radiative limit 1.3432 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 1.3432 V vs sum of radiative limits 1.3432 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 24.816 vs smallest subcell photocurrent 24.816 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 90.62 % vs ideal-diode bound 90.62 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 30.20 % vs single-junction Shockley-Queisser limit 30.20 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0005/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0006",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "guillemoles2019_sq_1.77eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.77,
+        "temperature_K": 300.0,
+        "emission": "front_only"
+      },
+      "spec_sha256": "d8bb950ee51cf868ea41819a45f5e6e73c5f8ab50eb9a2ac68df138130557057",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 27.727966761093292,
+        "voc_V": 1.4837026848955082,
+        "jsc_mA_cm2": 20.470797247839844,
+        "ff_percent": 91.32644617870854,
+        "vmpp_V": 1.3801811853431976,
+        "jmpp_mA_cm2": 20.097502656991754,
+        "pmpp_mW_cm2": 27.738195039564943
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.77,
+          "photocurrent_mA_cm2": 20.470797247839844,
+          "j01_mA_cm2": 2.4324800395045646e-24,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.483701338930285,
+          "voc_standalone_V": 1.483701338930285
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.484 V vs Eg/q 1.770 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.4837 V vs radiative limit 1.4837 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 1.4837 V vs sum of radiative limits 1.4837 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 20.471 vs smallest subcell photocurrent 20.471 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 91.33 % vs ideal-diode bound 91.33 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 27.73 % vs single-junction Shockley-Queisser limit 27.73 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0006/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0007",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "ruhle2016_sq_max_1.34eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.34,
+        "temperature_K": 298.15,
+        "emission": "both_sides"
+      },
+      "spec_sha256": "af4765f4b9f7fe9ff6e1c89bff0b3a208db7e43aa66bd21b1ce3acc28b4c25d4",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 33.1511700003548,
+        "voc_V": 1.065688175781287,
+        "jsc_mA_cm2": 35.032367928316795,
+        "ff_percent": 88.82994490949437,
+        "vmpp_V": 0.9716631899253669,
+        "jmpp_mA_cm2": 34.13054969167307,
+        "pmpp_mW_cm2": 33.1633987873173
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.34,
+          "photocurrent_mA_cm2": 35.032367928316795,
+          "j01_mA_cm2": 3.393314418007336e-17,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.0656873786533678,
+          "voc_standalone_V": 1.0656873786533678
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.066 V vs Eg/q 1.340 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 1.0657 V vs radiative limit 1.0657 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 1.0657 V vs sum of radiative limits 1.0657 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 35.032 vs smallest subcell photocurrent 35.032 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 88.83 % vs ideal-diode bound 88.83 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 33.15 % vs single-junction Shockley-Queisser limit 33.76 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0007/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0008",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "single_junction",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "futscher2016_si_sq_1.12eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "single_junction",
+        "fidelity": "detailed_balance",
+        "bandgap_eV": 1.12,
+        "temperature_K": 298.15,
+        "emission": "front_only"
+      },
+      "spec_sha256": "2f4f63fc2b747a9783498e653589e816162d063e2308ed7602ef3657828a11bc",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 33.48355515766488,
+        "voc_V": 0.8782639070694283,
+        "jsc_mA_cm2": 43.810828097525544,
+        "ff_percent": 87.05329995894921,
+        "vmpp_V": 0.7892987346138041,
+        "jmpp_mA_cm2": 42.43755258405008,
+        "pmpp_mW_cm2": 33.4959065546975
+      },
+      "junctions": [
+        {
+          "name": "junction",
+          "bandgap_eV": 1.12,
+          "photocurrent_mA_cm2": 43.810828097525544,
+          "j01_mA_cm2": 6.249694330563581e-14,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.878263299669306,
+          "voc_standalone_V": 0.878263299669306
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_junction",
+          "passed": true,
+          "detail": "junction: Voc 0.878 V vs Eg/q 1.120 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_junction",
+          "passed": true,
+          "detail": "junction: Voc 0.8783 V vs radiative limit 0.8783 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 0.8783 V vs sum of radiative limits 0.8783 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 43.811 vs smallest subcell photocurrent 43.811 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 87.05 % vs ideal-diode bound 87.05 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 33.48 % vs single-junction Shockley-Queisser limit 33.48 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0008/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0009",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "tandem_2T",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "futscher2016_2T_1.73eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "tandem_2T",
+        "fidelity": "detailed_balance",
+        "top_bandgap_eV": 1.73,
+        "bottom_bandgap_eV": 1.12,
+        "temperature_K": 298.15,
+        "emission": "front_only",
+        "top_absorptance": 1.0
+      },
+      "spec_sha256": "c7d1969a4828866db64fd360654257bcd6216dca4f94fc7422e1b5edff15d85e",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 45.14590587663564,
+        "voc_V": 2.3089816940466474,
+        "jsc_mA_cm2": 21.668312539549078,
+        "ff_percent": 90.26782196375893,
+        "vmpp_V": 2.1204816232398183,
+        "jmpp_mA_cm2": 21.29825544385037,
+        "pmpp_mW_cm2": 45.16255927575213
+      },
+      "junctions": [
+        {
+          "name": "top",
+          "bandgap_eV": 1.73,
+          "photocurrent_mA_cm2": 21.66831253954907,
+          "j01_mA_cm2": 7.167372445774766e-24,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.4482483963843198,
+          "voc_standalone_V": 1.4482483963843198
+        },
+        {
+          "name": "bottom",
+          "bandgap_eV": 1.12,
+          "photocurrent_mA_cm2": 22.14251555797647,
+          "j01_mA_cm2": 6.249694330563581e-14,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.8607311599574542,
+          "voc_standalone_V": 0.8607311599574542
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_top",
+          "passed": true,
+          "detail": "top: Voc 1.448 V vs Eg/q 1.730 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_top",
+          "passed": true,
+          "detail": "top: Voc 1.4482 V vs radiative limit 1.4482 V"
+        },
+        {
+          "name": "voc_below_bandgap_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.861 V vs Eg/q 1.120 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.8607 V vs radiative limit 0.8607 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 2.3090 V vs sum of radiative limits 2.3090 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 21.668 vs smallest subcell photocurrent 21.668 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 90.27 % vs ideal-diode bound 93.94 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 45.15 % vs two-terminal detailed-balance limit for these gaps 45.15 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0009/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0010",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "tandem_2T",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "futscher2016_2T_1.55eV_80pct",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "tandem_2T",
+        "fidelity": "detailed_balance",
+        "top_bandgap_eV": 1.55,
+        "bottom_bandgap_eV": 1.12,
+        "temperature_K": 298.15,
+        "emission": "front_only",
+        "top_absorptance": 0.8,
+        "top_emissivity": 1.0
+      },
+      "spec_sha256": "e08623c89a39876654bbec2aaa38c5231f15e4cc5070b2ab5a87b03fd046383f",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 41.510507072061685,
+        "voc_V": 2.134541068560955,
+        "jsc_mA_cm2": 21.810820979403676,
+        "ff_percent": 89.19524097617368,
+        "vmpp_V": 1.9470347741182872,
+        "jmpp_mA_cm2": 21.327723571807,
+        "pmpp_mW_cm2": 41.52581944709051
+      },
+      "junctions": [
+        {
+          "name": "top",
+          "bandgap_eV": 1.55,
+          "photocurrent_mA_cm2": 21.810820979403672,
+          "j01_mA_cm2": 6.368809127395768e-21,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.2739737469267833,
+          "voc_standalone_V": 1.2739737469267833
+        },
+        {
+          "name": "bottom",
+          "bandgap_eV": 1.12,
+          "photocurrent_mA_cm2": 22.000007118121868,
+          "j01_mA_cm2": 6.249694330563581e-14,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.8605652690266828,
+          "voc_standalone_V": 0.8605652690266828
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_top",
+          "passed": true,
+          "detail": "top: Voc 1.274 V vs Eg/q 1.550 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_top",
+          "passed": true,
+          "detail": "top: Voc 1.2740 V vs radiative limit 1.2740 V"
+        },
+        {
+          "name": "voc_below_bandgap_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.861 V vs Eg/q 1.120 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.8606 V vs radiative limit 0.8606 V"
+        },
+        {
+          "name": "device_voc_not_above_radiative_limit",
+          "passed": true,
+          "detail": "Voc 2.1345 V vs sum of radiative limits 2.1345 V"
+        },
+        {
+          "name": "jsc_not_above_limiting_photocurrent",
+          "passed": true,
+          "detail": "Jsc 21.811 vs smallest subcell photocurrent 21.811 mA/cm2"
+        },
+        {
+          "name": "fill_factor_not_above_ideal_diode",
+          "passed": true,
+          "detail": "FF 89.20 % vs ideal-diode bound 93.54 % at this Voc"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 41.51 % vs two-terminal detailed-balance limit for these gaps 41.65 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv": "artifacts/sim-0010/iv.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0011",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "tandem_4T",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "futscher2016_4T_1.81eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "tandem_4T",
+        "fidelity": "detailed_balance",
+        "top_bandgap_eV": 1.81,
+        "bottom_bandgap_eV": 1.12,
+        "temperature_K": 298.15,
+        "emission": "front_only",
+        "top_absorptance": 1.0
+      },
+      "spec_sha256": "3db351f8c81d36347b90f06e1848d23751f09629bbf46748941ff8264cb295df",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 45.341014954718666,
+        "voc_V": null,
+        "jsc_mA_cm2": null,
+        "ff_percent": null,
+        "vmpp_V": null,
+        "jmpp_mA_cm2": null,
+        "pmpp_mW_cm2": 45.35774032557402
+      },
+      "junctions": [
+        {
+          "name": "top",
+          "bandgap_eV": 1.81,
+          "photocurrent_mA_cm2": 19.398573294470992,
+          "j01_mA_cm2": 3.4815697678720453e-25,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.5231163027042558,
+          "voc_standalone_V": 1.5231163027042558
+        },
+        {
+          "name": "bottom",
+          "bandgap_eV": 1.12,
+          "photocurrent_mA_cm2": 24.41225480305455,
+          "j01_mA_cm2": 6.249694330563581e-14,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.8632383885561401,
+          "voc_standalone_V": 0.8632383885561401
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_top",
+          "passed": true,
+          "detail": "top: Voc 1.523 V vs Eg/q 1.810 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_top",
+          "passed": true,
+          "detail": "top: Voc 1.5231 V vs radiative limit 1.5231 V"
+        },
+        {
+          "name": "voc_below_bandgap_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.863 V vs Eg/q 1.120 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.8632 V vs radiative limit 0.8632 V"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 45.34 % vs four-terminal detailed-balance limit for these gaps 45.34 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv_subcell1": "artifacts/sim-0011/iv_subcell1.csv",
+        "iv_subcell2": "artifacts/sim-0011/iv_subcell2.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    },
+    {
+      "record_id": "sim-0012",
+      "engine": "solcore",
+      "engine_version": "pvagent 0.1.0 / solcore 5.10.0",
+      "mode": "reference_case",
+      "architecture": "tandem_4T",
+      "fidelity": "detailed_balance",
+      "reference_case_id": "futscher2016_4T_1.55eV",
+      "screening_model_id": null,
+      "spec": {
+        "architecture": "tandem_4T",
+        "fidelity": "detailed_balance",
+        "top_bandgap_eV": 1.55,
+        "bottom_bandgap_eV": 1.12,
+        "temperature_K": 298.15,
+        "emission": "front_only",
+        "top_absorptance": 1.0
+      },
+      "spec_sha256": "63917f85028daefb80ce6d5e35eae150eed91d3f30c6712208f3942a67e588ef",
+      "candidate": null,
+      "evidence_ids": [],
+      "metrics": {
+        "pce_percent": 43.74202067649877,
+        "voc_V": null,
+        "jsc_mA_cm2": null,
+        "ff_percent": null,
+        "vmpp_V": null,
+        "jmpp_mA_cm2": null,
+        "pmpp_mW_cm2": 43.75815621114676
+      },
+      "junctions": [
+        {
+          "name": "top",
+          "bandgap_eV": 1.55,
+          "photocurrent_mA_cm2": 27.26352622425459,
+          "j01_mA_cm2": 6.368809127395768e-21,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 1.2797068802742837,
+          "voc_standalone_V": 1.2797068802742837
+        },
+        {
+          "name": "bottom",
+          "bandgap_eV": 1.12,
+          "photocurrent_mA_cm2": 16.54730187327095,
+          "j01_mA_cm2": 6.249694330563581e-14,
+          "j02_mA_cm2": 0.0,
+          "nonradiative_ideality": 1.0,
+          "ere": 1.0,
+          "voc_radiative_V": 0.8532475159077338,
+          "voc_standalone_V": 0.8532475159077338
+        }
+      ],
+      "optics": null,
+      "guards": [
+        {
+          "name": "finite_positive_metrics",
+          "passed": true,
+          "detail": "all reported metrics are finite and positive"
+        },
+        {
+          "name": "maximum_power_point_resolved",
+          "passed": true,
+          "detail": "the maximum power point lies inside the simulated voltage range"
+        },
+        {
+          "name": "independent_solver_agrees",
+          "passed": true,
+          "detail": "Solcore and the independent diode solver differ by 0.0000 % abs (limit 0.02)"
+        },
+        {
+          "name": "voc_below_bandgap_top",
+          "passed": true,
+          "detail": "top: Voc 1.280 V vs Eg/q 1.550 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_top",
+          "passed": true,
+          "detail": "top: Voc 1.2797 V vs radiative limit 1.2797 V"
+        },
+        {
+          "name": "voc_below_bandgap_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.853 V vs Eg/q 1.120 V"
+        },
+        {
+          "name": "voc_not_above_radiative_limit_bottom",
+          "passed": true,
+          "detail": "bottom: Voc 0.8532 V vs radiative limit 0.8532 V"
+        },
+        {
+          "name": "pce_not_above_detailed_balance_limit",
+          "passed": true,
+          "detail": "PCE 43.74 % vs four-terminal detailed-balance limit for these gaps 43.74 %"
+        }
+      ],
+      "plausible": true,
+      "warnings": [],
+      "artifacts": {
+        "iv_subcell1": "artifacts/sim-0012/iv_subcell1.csv",
+        "iv_subcell2": "artifacts/sim-0012/iv_subcell2.csv"
+      },
+      "claim_label": "Computational candidate screening. Not experimentally validated. Not a scientific discovery claim."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-0001",
+      "kind": "literature",
+      "query": {
+        "query": "doi lookup",
+        "doi": "10.1021/acsenergylett.6b00405",
+        "source": "auto",
+        "year_from": null
+      },
+      "sources_ok": [
+        "semantic_scholar"
+      ],
+      "sources_failed": {},
+      "items": [
+        {
+          "source": "semantic_scholar",
+          "item_id": "4757b53cc2ca81cd0edcb10af7bd11b60222a92c",
+          "title": "Efficiency Limit of Perovskite/Si Tandem Solar Cells",
+          "doi": "10.1021/acsenergylett.6b00405",
+          "url": "https://www.semanticscholar.org/paper/4757b53cc2ca81cd0edcb10af7bd11b60222a92c",
+          "year": 2016,
+          "data": {
+            "authors": [
+              "Moritz H. Futscher",
+              "B. Ehrler"
+            ],
+            "venue": "",
+            "citations": 307,
+            "abstract": null
+          }
+        }
+      ]
+    }
+  ],
+  "cross_validations": [],
+  "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+  "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317"
+}

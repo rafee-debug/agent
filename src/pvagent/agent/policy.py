@@ -96,6 +96,37 @@ class LLMPolicy:
                 "model_text": text[:1000] or None, "tool_calls_emitted": len(calls)}
 
 
+def session_briefing(command: str, run_dir: Any, label: str, objective_text: str, brief: str) -> str:
+    """What `LLMPolicy` sends a model, as one document for a tool-calling agent session that steps the loop itself."""
+    import json
+
+    return "\n".join([
+        "# pvagent agent session",
+        f"Run directory: {run_dir}",
+        f"Decision maker recorded in the ledger: {label}",
+        "",
+        "You are the decision maker of this investigation. The system prompt, tools, objective and state brief below are what",
+        "the loop gives a language model. Take exactly one action at a time with",
+        "",
+        f"    {command} step --run {run_dir} --tool <tool name> --args '<JSON object of arguments>'",
+        "",
+        "Each call executes one tool for real, logs it, runs the benchmark and prints the next state brief. Read it before",
+        "choosing the next action. The JSON goes in single quotes, so write it without apostrophes, or put it in a file and",
+        "pass --args-file <path> instead of --args. Stop when the output says RUN ENDED.",
+        "",
+        "# System prompt",
+        load_system_prompt(),
+        "",
+        "# Tools (JSON schemas)",
+        json.dumps(tool_schemas(), indent=1),
+        "",
+        "# Objective of this investigation",
+        objective_text,
+        "",
+        brief,
+    ])
+
+
 def make_chat_model(model_name: str | None = None, temperature: float = 0.0) -> Any:
     """Chat model from a 'provider:model' string, e.g. 'anthropic:<model id>' or 'openai:<model id>'."""
     name = model_name or os.environ.get("PVAGENT_MODEL")

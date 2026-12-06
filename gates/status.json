@@ -1,0 +1,338 @@
+{
+  "G0": {
+    "gate": "G0",
+    "title": "Target locked before development",
+    "status": "passed",
+    "detail": "",
+    "checks": [
+      {
+        "check": "hashes_match",
+        "passed": true,
+        "detail": "TARGET.lock.json and benchmarks/published_cases.json match benchmarks/LOCKS.sha256 and pvagent.locks"
+      },
+      {
+        "check": "history_records_current_revision",
+        "passed": true,
+        "detail": "lock_history.json lists revision 2 with the current hash"
+      },
+      {
+        "check": "criterion_is_numeric",
+        "passed": true,
+        "detail": "{'metric': 'pce_percent', 'operator': '>=', 'threshold': 30.0}"
+      },
+      {
+        "check": "locked_before_simulation_code",
+        "passed": true,
+        "detail": "lock first committed in da2e130, engine in 9fcf9c7"
+      },
+      {
+        "check": "every_revision_committed",
+        "passed": true,
+        "detail": "2 commits touch the lock; 2 revisions recorded"
+      }
+    ],
+    "notes": [],
+    "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+    "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
+    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
+    "checked_at": "2026-12-06T08:14:32+00:00"
+  },
+  "G1": {
+    "gate": "G1",
+    "title": "Literature and database tools",
+    "status": "passed",
+    "detail": "",
+    "checks": [
+      {
+        "check": "literature_search_arxiv",
+        "passed": true,
+        "detail": "answered: ['arxiv', 'openalex']; unavailable: {'semantic_scholar': 'HTTP 429: {\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-k'}"
+      },
+      {
+        "check": "literature_search_journal_index",
+        "passed": true,
+        "detail": "Semantic Scholar unavailable; OpenAlex fallback answered"
+      },
+      {
+        "check": "literature_returns_records",
+        "passed": true,
+        "detail": "10 records"
+      },
+      {
+        "check": "doi_lookup",
+        "passed": true,
+        "detail": "resolved by semantic_scholar"
+      },
+      {
+        "check": "database_nomad",
+        "passed": true,
+        "detail": "5 CsPbI3 entries"
+      },
+      {
+        "check": "database_aflow",
+        "passed": true,
+        "detail": "5 CsPbI3 entries"
+      },
+      {
+        "check": "database_materials_project",
+        "passed": true,
+        "detail": "no API key: set MP_API_KEY to query the Materials Project (reported as unavailable, not silently skipped)"
+      },
+      {
+        "check": "alloy_query_refused_with_guidance",
+        "passed": true,
+        "detail": "This is a fractional (alloy) composition. Databases index stoichiometric compounds: query "
+      },
+      {
+        "check": "web_search_returns_results",
+        "passed": true,
+        "detail": "backend wikipedia, 3 results"
+      }
+    ],
+    "notes": [
+      "Semantic Scholar search was rate limited without an API key; set S2_API_KEY.",
+      "Materials Project was not queried: set MP_API_KEY.",
+      "General web-search backends returned nothing relevant from this machine; only the Wikipedia fallback answered. Set TAVILY_API_KEY for real web search."
+    ],
+    "evidence": "gates/evidence/G1",
+    "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+    "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
+    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
+    "checked_at": "2026-12-06T08:16:16+00:00"
+  },
+  "G2": {
+    "gate": "G2",
+    "title": "Loop validated against known published items",
+    "status": "passed",
+    "detail": "",
+    "checks": [
+      {
+        "check": "benchmark_met",
+        "passed": true,
+        "detail": "all known published items were retrieved"
+      },
+      {
+        "check": "stopped_by_benchmark",
+        "passed": true,
+        "detail": "stop reason benchmark at step 3"
+      },
+      {
+        "check": "audit:ledger_chain_intact",
+        "passed": true,
+        "detail": "ok"
+      },
+      {
+        "check": "audit:locked_files_unchanged",
+        "passed": true,
+        "detail": "run was recorded against the current locked target and cases"
+      },
+      {
+        "check": "audit:one_action_per_step",
+        "passed": true,
+        "detail": "3 decisions, 3 executed actions"
+      },
+      {
+        "check": "audit:single_tool_call_per_turn",
+        "passed": true,
+        "detail": "all turns"
+      },
+      {
+        "check": "audit:candidates_cite_earlier_evidence",
+        "passed": true,
+        "detail": "all cited evidence precedes its simulation"
+      },
+      {
+        "check": "audit:no_repeated_candidate",
+        "passed": true,
+        "detail": "0 candidate runs, 0 distinct"
+      },
+      {
+        "check": "audit:verdict_recomputable_from_records",
+        "passed": true,
+        "detail": "logged MET, recomputed MET"
+      },
+      {
+        "check": "audit:ended_by_rule",
+        "passed": true,
+        "detail": "stop reason benchmark, final status MET"
+      },
+      {
+        "check": "audit:report_status_matches_verdict",
+        "passed": true,
+        "detail": "report MET, benchmark MET"
+      },
+      {
+        "check": "negative_control_not_met",
+        "passed": true,
+        "detail": "wrong items retrieved -> NOT_MET, stopped by halted_by_agent"
+      }
+    ],
+    "notes": [],
+    "evidence": "gates/evidence/G2",
+    "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+    "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
+    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
+    "checked_at": "2026-12-06T08:15:22+00:00"
+  },
+  "G3": {
+    "gate": "G3",
+    "title": "Simulation at toy scale reproduces published results",
+    "status": "passed",
+    "detail": "",
+    "checks": [
+      {
+        "check": "all_published_cases_reproduced",
+        "passed": true,
+        "detail": "12 of 12 cases within tolerance"
+      },
+      {
+        "check": "stopped_by_benchmark",
+        "passed": true,
+        "detail": "stop reason benchmark at step 13"
+      },
+      {
+        "check": "case:guillemoles2019_sq_1.10eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.0975 (tolerance 0.15)"
+      },
+      {
+        "check": "case:guillemoles2019_sq_1.12eV",
+        "passed": true,
+        "detail": "largest deviation: jsc_mA_cm2 -0.0892 (tolerance 0.15)"
+      },
+      {
+        "check": "case:guillemoles2019_sq_1.42eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.0505 (tolerance 0.15)"
+      },
+      {
+        "check": "case:guillemoles2019_sq_1.55eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.0696 (tolerance 0.15)"
+      },
+      {
+        "check": "case:guillemoles2019_sq_1.62eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.1041 (tolerance 0.15)"
+      },
+      {
+        "check": "case:guillemoles2019_sq_1.77eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.0720 (tolerance 0.15)"
+      },
+      {
+        "check": "case:ruhle2016_sq_max_1.34eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.0088 (tolerance 0.15)"
+      },
+      {
+        "check": "case:futscher2016_si_sq_1.12eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent -0.0164 (tolerance 0.15)"
+      },
+      {
+        "check": "case:futscher2016_2T_1.73eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent +0.0459 (tolerance 0.15)"
+      },
+      {
+        "check": "case:futscher2016_2T_1.55eV_80pct",
+        "passed": true,
+        "detail": "largest deviation: pce_percent +0.0105 (tolerance 0.15)"
+      },
+      {
+        "check": "case:futscher2016_4T_1.81eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent +0.0410 (tolerance 0.15)"
+      },
+      {
+        "check": "case:futscher2016_4T_1.55eV",
+        "passed": true,
+        "detail": "largest deviation: pce_percent +0.0420 (tolerance 0.15)"
+      },
+      {
+        "check": "audit:ledger_chain_intact",
+        "passed": true,
+        "detail": "ok"
+      },
+      {
+        "check": "audit:locked_files_unchanged",
+        "passed": true,
+        "detail": "run was recorded against the current locked target and cases"
+      },
+      {
+        "check": "audit:one_action_per_step",
+        "passed": true,
+        "detail": "13 decisions, 13 executed actions"
+      },
+      {
+        "check": "audit:single_tool_call_per_turn",
+        "passed": true,
+        "detail": "all turns"
+      },
+      {
+        "check": "audit:lookup_before_first_simulation",
+        "passed": true,
+        "detail": "first simulation at step 2, preceded by 1 successful lookups"
+      },
+      {
+        "check": "audit:candidates_cite_earlier_evidence",
+        "passed": true,
+        "detail": "all cited evidence precedes its simulation"
+      },
+      {
+        "check": "audit:no_repeated_candidate",
+        "passed": true,
+        "detail": "0 candidate runs, 0 distinct"
+      },
+      {
+        "check": "audit:verdict_recomputable_from_records",
+        "passed": true,
+        "detail": "logged MET, recomputed MET"
+      },
+      {
+        "check": "audit:ended_by_rule",
+        "passed": true,
+        "detail": "stop reason benchmark, final status MET"
+      },
+      {
+        "check": "audit:report_status_matches_verdict",
+        "passed": true,
+        "detail": "report MET, benchmark MET"
+      },
+      {
+        "check": "replay_identical",
+        "passed": true,
+        "detail": "12 simulations re-executed"
+      },
+      {
+        "check": "doctored_record_rejected",
+        "passed": true,
+        "detail": "record was not run with the published specification"
+      },
+      {
+        "check": "impossible_result_flagged",
+        "passed": true,
+        "detail": "guards tripped: ['voc_below_bandgap_junction', 'voc_not_above_radiative_limit_junction', 'device_voc_not_above_radiative_limit', 'fill_factor_not_above_ideal_diode', 'pce_not_above_detailed_balance_limit']"
+      }
+    ],
+    "notes": [],
+    "evidence": "gates/evidence/G3",
+    "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+    "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
+    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
+    "checked_at": "2026-12-06T08:15:25+00:00"
+  },
+  "G4": {
+    "gate": "G4",
+    "title": "Full loop closed with the language model and system prompt",
+    "status": "blocked",
+    "detail": "no language model available (RuntimeError: no model configured: pass --model provider:model or set PVAGENT_MODEL, and provide that provider's API key (for example ANTHROPIC_API_KEY or OPENAI_API_KEY))",
+    "checks": [],
+    "notes": [],
+    "target_sha256": "ae26ef1b317bd472380abbabb3d18417a89c84e45470000683f090c28ded770c",
+    "cases_sha256": "096afe8a3aef400f5a121a89733407c55778f0e956ba4130bdbec862cc16e317",
+    "git_commit": "9fcf9c7160ac2ba679ac06b07390fb9cc67ca75b",
+    "checked_at": "2026-12-06T08:15:25+00:00"
+  }
+}

@@ -8,7 +8,7 @@ from ..ledger import Ledger
 from ..locks import load_locks
 from ..tools.base import HttpClient, Records, ToolContext
 from ..tools.registry import execute
-from .campaign import load_records
+from .campaign import OPEN_STOPS, is_scaps_ingest, load_records
 from .objectives import make_objective
 
 LOOKUP_TOOLS = {"search_literature", "query_materials_database", "web_search"}
@@ -63,6 +63,17 @@ def audit_run(run_dir: Path, require_lookup_first: bool = True) -> dict:
     logged = [e["payload"] for e in entries if e["kind"] == "benchmark"]
     add("verdict_recomputable_from_records", bool(logged) and logged[-1]["verdict"]["status"] == recomputed.status,
         f"logged {logged[-1]['verdict']['status'] if logged else None}, recomputed {recomputed.status}")
+
+    closed, late = None, []
+    for entry in entries:
+        payload = entry["payload"]
+        if entry["kind"] == "benchmark":
+            closed = None if payload["stop_reason"] in OPEN_STOPS else payload["verdict"]["status"]
+        elif entry["kind"] == "decision" and closed is not None:
+            if not (closed == "MET_SOLCORE_ONLY" and is_scaps_ingest(payload["tool"], payload.get("args"))):
+                late.append(payload["step"])
+    add("no_action_after_stop", not late, "no action follows a stop, other than SCAPS-1D result ingestion" if not late
+        else f"actions taken after the loop had stopped, at steps {late}")
 
     end = next((e["payload"] for e in reversed(entries) if e["kind"] == "campaign_end"), None)
     if end is None:
