@@ -13,7 +13,7 @@ from filelock import FileLock
 
 from .agent import candidates, run, run_tool
 from .critic import result_summary
-from .journal import Journal
+from .journal import Journal, verify_historical
 from .physics import LOCK, ROOT, check_inputs, digest, operating_points, scaps_curve
 from .studies import load_study
 
@@ -77,12 +77,21 @@ def main():
             p.add_argument("--endpoint", default=os.getenv("PV_MODEL_URL", "http://127.0.0.1:18236/v1"))
             p.add_argument("--model", default=os.getenv("PV_MODEL", "pv-planner"))
         if name == "lookup":
-            p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web"])
+            p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web", "citations", "references"])
             p.add_argument("query")
     args = parser.parse_args()
     check_inputs()
     if args.command == "verify" and not (args.run_dir/"journal.sqlite3").is_file():
         parser.error("Run journal missing")
+    if args.command == "verify":
+        journal = Journal(args.run_dir)
+        try:
+            first = next(journal.events(), None)
+        finally:
+            journal.db.close()
+        if first and first[2] == "manifest" and first[3]["inputs"].get("pvagent/__main__.py") == (
+                "0ff50830d176e48cca7f181c6dbdfd76bb9444f09387a5203df10d131efba257"):
+            return verify_historical(args.run_dir, "single", "a32a3f9f71cd460eb10bdba863191c035471718a")
     args.run_dir.mkdir(parents=True, exist_ok=True)
     with FileLock(str(args.run_dir/".run.lock"), timeout=1):
         j = Journal(args.run_dir)
@@ -112,8 +121,10 @@ def main():
                         parser.error("Use a separate run directory for ad hoc lookups")
                     j.log("lookup_session", {})
                     tool = {"arxiv":"literature","semantic_scholar":"literature",
-                            "nomad":"materials","web":"web"}[args.provider]
+                            "nomad":"materials","web":"web","citations":"citations","references":"references"}[args.provider]
                     kw = {"formula": args.query} if tool == "materials" else {"query": args.query}
+                    if tool in ("citations", "references"):
+                        kw = {"doi": args.query}
                     if tool == "literature":
                         kw["provider"] = args.provider
                     report = run_tool(j, {"tool":tool,"args":kw}, protocol, "")["output"]

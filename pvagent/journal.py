@@ -1,5 +1,11 @@
 """Append-only action journal with recoverable checkpoints and content hashes."""
 import hashlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import zipfile
 import json
 import sqlite3
 import time
@@ -8,7 +14,7 @@ from pathlib import Path
 
 import requests
 
-from .physics import digest
+from .physics import ROOT, digest
 
 
 def canonical(obj):
@@ -82,3 +88,22 @@ class Journal:
             return r
         raise RuntimeError("HTTP attempts exhausted")
 
+
+def verify_historical(run_dir, version, revision):
+    """Use the published verifier and its original byte-pinned dependencies."""
+    module = "pvagent" if version == "single" else "pvagent.two_terminal"
+    paths = ["pvagent", "protocol", "requirements.lock",
+             "reference" if version == "single" else "tandem-reference"]
+    if version == "v1b":
+        paths.append("tandem-reference-v1b")
+    with tempfile.TemporaryDirectory(prefix="helioloop_replay_") as tmp:
+        snapshot = subprocess.run(["git", "archive", "--format=zip", revision, *paths],
+                                  cwd=ROOT, capture_output=True)
+        if snapshot.returncode:
+            raise ValueError(f"Historical {version} replay requires Git and commit {revision}")
+        with zipfile.ZipFile(io.BytesIO(snapshot.stdout)) as archive:
+            archive.extractall(tmp)
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        return subprocess.run([sys.executable, "-B", "-m", module, "verify",
+                               "--run-dir", str(run_dir.resolve())], cwd=tmp, env=env).returncode

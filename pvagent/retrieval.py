@@ -3,6 +3,7 @@ import json
 import os
 import re
 import xml.etree.ElementTree as ET
+from urllib.parse import quote
 
 from bs4 import BeautifulSoup
 
@@ -45,6 +46,58 @@ def literature(http, provider, query):
             raise ValueError("arXiv fallback returned an unrecognized search page")
         return {"provider": "arXiv search", "primary_error": type(exc).__name__,
                 "query": query, "papers": papers}
+
+
+def _citation_graph(http, doi, relation, edge_key):
+    if not isinstance(doi, str) or not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
+        raise ValueError("Expected a DOI such as 10.3390/pr14091415")
+    base = "https://api.semanticscholar.org/graph/v1/paper/"
+    headers = {"x-api-key": os.environ["S2_API_KEY"]} if os.getenv("S2_API_KEY") else {}
+    # Edge pages do not echo the source DOI. Verify the parent record before
+    # interpreting any edges (including a successful empty page).
+    parent_url = base + "DOI:" + quote(doi, safe="/")
+    source = http("GET", parent_url, params={"fields": "externalIds,title"}, headers=headers).json()
+    ids = source.get("externalIds") if isinstance(source, dict) else None
+    if (not isinstance(ids, dict) or not isinstance(ids.get("DOI"), str)
+            or ids["DOI"].casefold() != doi.casefold()
+            or not isinstance(source.get("paperId"), str) or not source["paperId"]):
+        raise ValueError("Semantic Scholar did not confirm the source DOI")
+    url = parent_url + "/" + relation
+    offset, papers = 0, []
+    while True:
+        page = http("GET", url, headers=headers, params={
+            "offset": offset, "limit": 100, "fields": "title,year,authors,abstract,externalIds"}).json()
+        if (not isinstance(page, dict) or type(page.get("offset")) is not int
+                or page["offset"] != offset or not isinstance(page.get("data"), list)):
+            raise ValueError(f"Unrecognized Semantic Scholar {relation} page")
+        for edge in page["data"]:
+            paper = edge.get(edge_key) if isinstance(edge, dict) else None
+            if (not isinstance(paper, dict) or not isinstance(paper.get("title"), str)
+                    or not paper["title"].strip()
+                    or not isinstance(paper.get("authors"), list)
+                    or not isinstance(paper.get("abstract"), (str, type(None)))
+                    or not isinstance(paper.get("externalIds"), (dict, type(None)))
+                    or not isinstance(paper.get("year"), (int, type(None)))):
+                raise ValueError(f"Unrecognized Semantic Scholar {edge_key} record")
+            papers.append(paper)
+        next_offset = page.get("next")
+        if next_offset is None:
+            break
+        if type(next_offset) is not int or next_offset != offset + len(page["data"]) or next_offset <= offset:
+            raise ValueError("Unexpected Semantic Scholar pagination offset")
+        offset = next_offset
+    return {"provider": "semantic_scholar", "query": doi, "relation": relation,
+            "source": source, "papers": papers}
+
+
+def citations(http, doi):
+    """Return papers citing the DOI. The caller's HTTP transport records each exchange."""
+    return _citation_graph(http, doi, "citations", "citingPaper")
+
+
+def references(http, doi):
+    """Return papers cited by the DOI."""
+    return _citation_graph(http, doi, "references", "citedPaper")
 
 
 def materials(http, formula):
