@@ -85,15 +85,24 @@ def replay(j, p, version, final=False):
                   "head":head, "tool_results":len(rows)}
 
 
-def verify_historical_v1(run_dir):
+HISTORICAL_REPLAYS = {
+    ("v1", "9a0054a2a47c0b1c9a06d2e237b7b9c0212f7f3c3dff3ab93aef371765135561"):
+        "21b0c2f86e3a9ca3ea1ba5e4c1827fe20ceeeee2",
+    ("v1b", "2cd55511a678b656476645e2e6c16d074b315e7e8a8b7032541b1d91e030143e"):
+        "b949db9dd0768f22bc30b6a8fc2ecb21d9a163c6",
+}
+
+
+def verify_historical(run_dir, version, revision):
     """Use the published verifier and its original byte-pinned dependencies."""
-    revision = "21b0c2f86e3a9ca3ea1ba5e4c1827fe20ceeeee2"
-    with tempfile.TemporaryDirectory(prefix="helioloop_v1_replay_") as tmp:
-        snapshot = subprocess.run(["git", "archive", "--format=zip", revision, "pvagent",
-                                   "protocol/tandem-v1.json", "tandem-reference", "requirements.lock"],
+    paths = ["pvagent", "protocol", "tandem-reference", "requirements.lock"]
+    if version == "v1b":
+        paths.append("tandem-reference-v1b")
+    with tempfile.TemporaryDirectory(prefix="helioloop_replay_") as tmp:
+        snapshot = subprocess.run(["git", "archive", "--format=zip", revision, *paths],
                                   cwd=ROOT, capture_output=True)
         if snapshot.returncode:
-            raise ValueError(f"Historical v1 replay requires Git and the published commit {revision}")
+            raise ValueError(f"Historical {version} replay requires Git and commit {revision}")
         with zipfile.ZipFile(io.BytesIO(snapshot.stdout)) as archive:
             archive.extractall(tmp)
         env = dict(os.environ)
@@ -126,8 +135,11 @@ def main():
         version = recorded or "v1"
         if a.protocol and a.protocol != version:
             parser.error("Requested protocol differs from recorded campaign")
-        if recorded is None:
-            return verify_historical_v1(a.run_dir)
+        verifier = first[3]["inputs"].get("pvagent/two_terminal/__main__.py")
+        revision = HISTORICAL_REPLAYS.get((version, verifier))
+        if revision:
+            protocol(version)
+            return verify_historical(a.run_dir, version, revision)
     p = protocol(version)
     a.run_dir.mkdir(parents=True,exist_ok=True)
     with FileLock(a.run_dir/".run.lock", timeout=0), tempfile.TemporaryDirectory(prefix="pv2tconfig_") as tmp:

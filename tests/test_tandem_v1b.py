@@ -11,6 +11,24 @@ from pvagent.two_terminal.reference import REF, numeric_pairs, protocol
 
 
 class TandemAbsorptionRevision(unittest.TestCase):
+    def test_silicon_coordinate_reflection_preserves_contacts_layers_and_interfaces(self):
+        from pvagent.two_terminal.scaps import render_deck, silicon_p_side_left, field
+        original = render_deck("bottom", protocol("v1b"), 250)
+
+        def parts(deck):
+            _, body = deck.split("\nback contact\n")
+            left, body = body.split("\nlayer\n", 1)
+            body, tail = body.split("\nfront contact\n")
+            right, settings = tail.split("\nworking point\n")
+            chunks = [b.split("\ninterface properties\n") for b in body.split("\nlayer\n")]
+            return left, right, [b[0] for b in chunks], [b[1] for b in chunks if len(b) == 2], settings
+
+        left, right, layers, interfaces, settings = parts(original)
+        mleft, mright, mlayers, minterfaces, msettings = parts(silicon_p_side_left(original))
+        self.assertEqual((mleft, mright, mlayers, minterfaces), (right, left, layers[::-1], interfaces[::-1]))
+        self.assertEqual(float(field(settings, "voltage V applied to").split()[0]), 1)
+        self.assertEqual(float(field(msettings, "voltage V applied to").split()[0]), -1)
+
     def test_only_absorption_source_changed(self):
         revised = protocol("v1b")
         source = revised.pop("cssnbr3_absorption_source")

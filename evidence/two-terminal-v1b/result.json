@@ -1,0 +1,294 @@
+{
+  "label": "Computational candidate screening",
+  "status": "REPRODUCTION_FAILED",
+  "reference_doi": "10.17632/v8jhf7r6tf.1",
+  "target_pce_pct": null,
+  "reproduction": {
+    "passed": false,
+    "checks": {
+      "solcore/top/voc_V": {
+        "absolute_error": 0.002682072870779706,
+        "limit": 0.015,
+        "passed": true
+      },
+      "solcore/top/jsc_mA_cm2": {
+        "absolute_error": 4.873943001782855,
+        "limit": 0.55,
+        "passed": false
+      },
+      "solcore/top/ff_pct": {
+        "absolute_error": 3.1187959288051275,
+        "limit": 1.5,
+        "passed": false
+      },
+      "solcore/top/pce_pct": {
+        "absolute_error": 5.374805081931369,
+        "limit": 0.25,
+        "passed": false
+      },
+      "solcore/bottom/voc_V": {
+        "absolute_error": 0.041680462728166945,
+        "limit": 0.015,
+        "passed": false
+      },
+      "solcore/bottom/jsc_mA_cm2": {
+        "absolute_error": 8.444220298949602,
+        "limit": 0.55,
+        "passed": false
+      },
+      "solcore/bottom/ff_pct": {
+        "absolute_error": 0.18772037161943445,
+        "limit": 1.5,
+        "passed": true
+      },
+      "solcore/bottom/pce_pct": {
+        "absolute_error": 3.881505419364119,
+        "limit": 0.25,
+        "passed": false
+      },
+      "solcore/tandem/voc_V": {
+        "absolute_error": 0.043921341284168136,
+        "limit": 0.015,
+        "passed": false
+      },
+      "solcore/tandem/jsc_mA_cm2": {
+        "absolute_error": 8.442255940555087,
+        "limit": 0.55,
+        "passed": false
+      },
+      "solcore/tandem/ff_pct": {
+        "absolute_error": 2.28315350278622,
+        "limit": 1.5,
+        "passed": false
+      },
+      "solcore/tandem/pce_pct": {
+        "absolute_error": 11.76190898025753,
+        "limit": 0.25,
+        "passed": false
+      },
+      "solcore/Jsc_match": {
+        "absolute_error": 3.5691815883811415,
+        "limit": 0.5,
+        "passed": false
+      },
+      "solcore/curve_rmse_V": {
+        "absolute_error": null,
+        "limit": 0.025,
+        "passed": false
+      },
+      "scaps/top/voc_V": {
+        "absolute_error": 0.055053071150965804,
+        "limit": 0.015,
+        "passed": false
+      },
+      "scaps/top/jsc_mA_cm2": {
+        "absolute_error": 4.866192063671001,
+        "limit": 0.55,
+        "passed": false
+      },
+      "scaps/top/ff_pct": {
+        "absolute_error": 2.053697986180751,
+        "limit": 1.5,
+        "passed": false
+      },
+      "scaps/top/pce_pct": {
+        "absolute_error": 3.6019975669027318,
+        "limit": 0.25,
+        "passed": false
+      },
+      "scaps/bottom/voc_V": {
+        "absolute_error": 0.05598946605760369,
+        "limit": 0.015,
+        "passed": false
+      },
+      "scaps/bottom/jsc_mA_cm2": {
+        "absolute_error": 8.530839965102649,
+        "limit": 0.55,
+        "passed": false
+      },
+      "scaps/bottom/ff_pct": {
+        "absolute_error": 0.9192141406116576,
+        "limit": 1.5,
+        "passed": true
+      },
+      "scaps/bottom/pce_pct": {
+        "absolute_error": 3.6774061959987963,
+        "limit": 0.25,
+        "passed": false
+      },
+      "scaps/tandem/voc_V": {
+        "absolute_error": 0.1106017861098818,
+        "limit": 0.015,
+        "passed": false
+      },
+      "scaps/tandem/jsc_mA_cm2": {
+        "absolute_error": 8.528287237524792,
+        "limit": 0.55,
+        "passed": false
+      },
+      "scaps/tandem/ff_pct": {
+        "absolute_error": 4.685104730820072,
+        "limit": 1.5,
+        "passed": false
+      },
+      "scaps/tandem/pce_pct": {
+        "absolute_error": 10.545858422776966,
+        "limit": 0.25,
+        "passed": false
+      },
+      "scaps/Jsc_match": {
+        "absolute_error": 3.6635521926460424,
+        "limit": 0.5,
+        "passed": false
+      },
+      "scaps/curve_rmse_V": {
+        "absolute_error": null,
+        "limit": 0.025,
+        "passed": false
+      },
+      "agreement/top/voc_V": {
+        "absolute_error": 0.0523709982801861,
+        "limit": 0.015,
+        "passed": false
+      },
+      "agreement/top/jsc_mA_cm2": {
+        "absolute_error": 0.007750938111854566,
+        "limit": 0.55,
+        "passed": true
+      },
+      "agreement/top/ff_pct": {
+        "absolute_error": 5.172493914985878,
+        "limit": 1.5,
+        "passed": false
+      },
+      "agreement/top/pce_pct": {
+        "absolute_error": 1.7728075150286369,
+        "limit": 0.25,
+        "passed": false
+      },
+      "agreement/bottom/voc_V": {
+        "absolute_error": 0.014309003329436742,
+        "limit": 0.015,
+        "passed": true
+      },
+      "agreement/bottom/jsc_mA_cm2": {
+        "absolute_error": 0.08661966615304628,
+        "limit": 0.55,
+        "passed": true
+      },
+      "agreement/bottom/ff_pct": {
+        "absolute_error": 1.106934512231092,
+        "limit": 1.5,
+        "passed": true
+      },
+      "agreement/bottom/pce_pct": {
+        "absolute_error": 0.20409922336532293,
+        "limit": 0.25,
+        "passed": true
+      },
+      "agreement/tandem/voc_V": {
+        "absolute_error": 0.06668044482571367,
+        "limit": 0.015,
+        "passed": false
+      },
+      "agreement/tandem/jsc_mA_cm2": {
+        "absolute_error": 0.08603129696970413,
+        "limit": 0.55,
+        "passed": true
+      },
+      "agreement/tandem/ff_pct": {
+        "absolute_error": 2.4019512280338517,
+        "limit": 1.5,
+        "passed": false
+      },
+      "agreement/tandem/pce_pct": {
+        "absolute_error": 1.216050557480564,
+        "limit": 0.25,
+        "passed": false
+      }
+    }
+  },
+  "screened": {},
+  "measurements": [
+    {
+      "thickness_nm": 250,
+      "tool": "optics",
+      "max_energy_residual": 3.3306690738754696e-16,
+      "top_absorbed_mA_cm2": 16.69392457204122,
+      "bottom_absorbed_mA_cm2": 13.124742982417384,
+      "folder": "calls/0053-optics"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "bottom",
+      "tool": "solcore",
+      "voc_V": 0.6598069046871643,
+      "jsc_mA_cm2": 13.124742981050396,
+      "ff_pct": 82.53475053777122,
+      "pce_pct": 7.147341059635881,
+      "vmpp_V": 0.5716834532374104,
+      "jmpp_mA_cm2": 12.502270302141685,
+      "folder": "calls/0058-solcore"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "bottom",
+      "tool": "scaps",
+      "voc_V": 0.674115908016601,
+      "jsc_mA_cm2": 13.03812331489735,
+      "ff_pct": 83.64168505000231,
+      "pce_pct": 7.351440283001204,
+      "vmpp_V": 0.5927597943799999,
+      "jmpp_mA_cm2": 12.4020562,
+      "folder": "calls/0064-scaps"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "top",
+      "tool": "scaps",
+      "voc_V": 1.2094858780932807,
+      "jsc_mA_cm2": 16.701675507543392,
+      "ff_pct": 87.55117140341808,
+      "pce_pct": 17.685722432497265,
+      "vmpp_V": 1.10171706929,
+      "jmpp_mA_cm2": 16.0528714,
+      "folder": "calls/0070-scaps"
+    },
+    {
+      "thickness_nm": 250,
+      "engine": "scaps",
+      "tool": "series",
+      "voc_V": 1.8836017861098817,
+      "jsc_mA_cm2": 13.038712762475209,
+      "ff_pct": 90.20510473082007,
+      "pce_pct": 22.154141577223037,
+      "vmpp_V": 1.7291069717690037,
+      "jmpp_mA_cm2": 12.812476,
+      "folder": "calls/0076-series"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "top",
+      "tool": "solcore",
+      "voc_V": 1.1571148798130946,
+      "jsc_mA_cm2": 16.693924569431537,
+      "ff_pct": 82.3786774884322,
+      "pce_pct": 15.912914917468628,
+      "vmpp_V": 1.001,
+      "jmpp_mA_cm2": 15.897017899569061,
+      "folder": "calls/0082-solcore"
+    },
+    {
+      "thickness_nm": 250,
+      "engine": "solcore",
+      "tool": "series",
+      "voc_V": 1.816921341284168,
+      "jsc_mA_cm2": 13.124744059444913,
+      "ff_pct": 87.80315350278622,
+      "pce_pct": 20.938091019742473,
+      "vmpp_V": 1.6269738425752995,
+      "jmpp_mA_cm2": 12.86934704899745,
+      "folder": "calls/0088-series"
+    }
+  ]
+}
