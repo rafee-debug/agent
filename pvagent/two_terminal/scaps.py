@@ -77,6 +77,24 @@ def render_deck(cell, p, thickness):
     return prefix+"\nlayer\n"+"\nlayer\n".join(new)+"\nfront contact\n"+contact
 
 
+def silicon_p_side_left(deck):
+    """Reflect the locked, spatially uniform January silicon layers into solver x."""
+    prefix, rest = deck.split("\nback contact\n")
+    left, rest = rest.split("\nlayer\n", 1)
+    blocks, rest = rest.split("\nfront contact\n")
+    right, settings = rest.split("\nworking point\n")
+    emitter, base, bsf = blocks.split("\nlayer\n")
+    emitter, emitter_base = emitter.split("\ninterface properties\n")
+    base, base_bsf = base.split("\ninterface properties\n")
+    # The pinned interfaces are left/right symmetric, with defect energy
+    # referenced to the highest Ev. Their physical neighbors stay together.
+    mirrored = [bsf + "\ninterface properties\n" + base_bsf,
+                base + "\ninterface properties\n" + emitter_base, emitter]
+    settings = replace(settings, "voltage V applied to", "-1 (+1: right contact; -1: left contact)")
+    return (prefix + "\nback contact\n" + right + "\nlayer\n" + "\nlayer\n".join(mirrored)
+            + "\nfront contact\n" + left + "\nworking point\n" + settings)
+
+
 def terminal_curve(folder):
     from pyscaps.iv import import_iv_data
     curves = []
@@ -107,8 +125,18 @@ def native(cell, p, thickness, generation, installation, folder, limiting_cell):
     if os.name != "nt" or not exe.is_file() or exe.name.lower() != "scaps3312.exe":
         raise ValueError("SCAPS requires an installed Windows scaps3312.exe")
     deck = render_deck(cell, p, thickness)
-    (folder/"device.def").write_text(replace(deck,"Series resistance","0"), encoding="latin1")
     shutil.copyfile(generation, folder/"coupled.gen")
+    mirrored = cell == limiting_cell == "bottom"
+    gen_name = "coupled.gen"
+    if mirrored:
+        # The SCAPS manual §5.4 recommends p on the solver's left for stability.
+        # Mirror the external generation once into that coordinate system.
+        deck = silicon_p_side_left(deck)
+        gen_name = "solver.gen"
+        z, g = numeric_pairs(generation).T
+        np.savetxt(folder/gen_name, np.c_[z[-1]-z[::-1], g[::-1]], fmt=["%.11f", "%.9E"],
+                   delimiter="\t", header="Mirrored TMM generation\nx (um)\tGeh (#/m3.s)", comments="> ")
+    (folder/"device.def").write_text(replace(deck,"Series resistance","0"), encoding="latin1")
     upper = 1.21 if cell == "top" else 0.72
     # Only the limiting junction needs to absorb the partner's forward voltage
     # near terminal short circuit. Series assembly still checks actual coverage.
@@ -120,7 +148,7 @@ load definitionfile device.def
 clear actions
 action light
 action workingpoint.temperature 300
-action generationfile coupled.gen
+action generationfile {gen_name}
 action generationfromfile.attenuation 100
 action iv.doiv
 action iv.startV 0
@@ -132,7 +160,7 @@ save results.iv forward.iv
 save results.SCAPSgenerationfile applied.gen
 action iv.startV {reverse_limit}
 action iv.stopV 0
-action iv.points 51
+action iv.points {123 if mirrored else 51}
 action iv.continueafterVoc
 calculate singleshot
 save results.iv reverse.iv
@@ -151,7 +179,7 @@ set quitscript.quitSCAPS
                 shutil.copytree(path, base/name)
             else:
                 (base/name).mkdir()
-        for sub, name in [("def","device.def"), ("script","run.script"), ("generation","coupled.gen")]:
+        for sub, name in [("def","device.def"), ("script","run.script"), ("generation",gen_name)]:
             shutil.copyfile(folder/name, base/sub/name)
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
@@ -177,7 +205,7 @@ set quitscript.quitSCAPS
             raise RuntimeError(f"SCAPS returned {process.returncode}")
     # Verify the actual generation on SCAPS' electrical mesh against the requested
     # profile. Detect ignored script commands, mirrored illumination and wrong units.
-    z, g = numeric_pairs(folder/"coupled.gen").T
+    z, g = numeric_pairs(folder/gen_name).T
     x, applied = numeric_pairs(folder/"applied.gen").T
     expected = np.interp(x, z, g)
     ratio = np.trapz(abs(applied-expected), x)/np.trapz(expected, x)
@@ -191,5 +219,5 @@ set quitscript.quitSCAPS
     write_curve(folder, v, j)
     return {"metrics": operating_points(v, j), "generation_profile_relative_L1": float(ratio),
             "engine_files_sha256": {f.name: digest(f) for f in (exe, exe.parent/"Scapsdll.dll")},
-            "process_exit_code": process.returncode}
+            "process_exit_code": process.returncode, "solver_x_from": "silicon_rear" if mirrored else "illuminated_edge"}
 

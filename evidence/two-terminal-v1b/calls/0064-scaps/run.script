@@ -1,0 +1,24 @@
+// SCAPS script
+set quitscript.quitSCAPS
+set script_display_mode.fully_suppressed
+load definitionfile device.def
+clear actions
+action light
+action workingpoint.temperature 300
+action generationfile solver.gen
+action generationfromfile.attenuation 100
+action iv.doiv
+action iv.startV 0
+action iv.stopV 0.72
+action iv.points 81
+action iv.stopafterVoc
+calculate singleshot
+save results.iv forward.iv
+save results.SCAPSgenerationfile applied.gen
+action iv.startV -1.22
+action iv.stopV 0
+action iv.points 123
+action iv.continueafterVoc
+calculate singleshot
+save results.iv reverse.iv
+set quitscript.quitSCAPS

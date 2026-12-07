@@ -1,5 +1,6 @@
 """Normal-incidence TMM with index-matched silicon rear and depth-resolved generation."""
 from pathlib import Path
+import re
 
 import numpy as np
 import solcore
@@ -10,11 +11,47 @@ from ..physics import digest
 from .reference import REF, layers, numeric_pairs
 
 
+def pure_a_absorption(path, wavelengths_nm):
+    """SCAPS 3.3 pure-A analytic absorption, in m^-1 on the supplied grid."""
+    material = path.read_text("latin1")
+    marker = "absorptionmodel pure A material (y=0) : from model\n"
+    if material.count(marker) != 1:
+        raise ValueError("Expected one active pure-A 'from model' selector")
+    section = material.split(marker)[1].split("absorption pure B material", 1)[0]
+    terms = {}
+    for line in section.splitlines():
+        if line.startswith("absorption model A, model : "):
+            name = line.split(" : ", 1)[1].strip()
+            if name in terms:
+                raise ValueError(f"Repeated SCAPS term {name}")
+            terms[name] = []
+        elif line.startswith("absorption model A, value of parameter "):
+            number, value = line.removeprefix("absorption model A, value of parameter ").split(":")
+            if int(number) != len(terms[name]) + 1:
+                raise ValueError(f"Unexpected parameter order for {name}")
+            terms[name].append(float(value))
+    sqrt_term = "sqrt(hv-Eg) law (SCAPS traditional)"
+    if {k: len(v) for k, v in terms.items()} != {
+            "constant background alpha": 1, "constant alpha for hv > Eg": 1,
+            sqrt_term: 2, "power law 1": 4, "power law 2": 4}:
+        raise ValueError("Unsupported SCAPS pure-A absorption model")
+    gap = float(re.search(r"^Eg\s*:\s*(\S+)", material, re.M)[1])
+    energy = h*c / (q*np.asarray(wavelengths_nm)*1e-9)
+    alpha = np.full_like(energy, terms["constant background alpha"][0])
+    alpha += terms["constant alpha for hv > Eg"][0] * (energy > gap)
+    for a, b, edge, exponent in [(*terms[sqrt_term], gap, 0.5),
+                                 terms["power law 1"], terms["power law 2"]]:
+        # Negative SCAPS thresholds specify multiples of the pure-A band gap.
+        threshold = -edge*gap if edge < 0 else edge
+        alpha += (a + b*threshold/energy) * np.maximum(energy/threshold - 1, 0)**exponent
+    return 100 * alpha  # .material parameters are in cm^-1.
+
+
 def simulate(protocol, thickness, folder):
     widths = layers(protocol, thickness)
     names = list(widths)[:4]
     d = np.array([widths[name] for name in names])
-    tables = {name: numeric_pairs(REF / f"absorption {name}.txt").T for name in [*names, "Si"]}
+    source = protocol.get("cssnbr3_absorption_source")
     data = Path(solcore.__file__).parent
     si_file = data / "material_data/Si-Material/n.txt"
     spectrum_file = data / "light_source/astmg173.csv"
@@ -28,7 +65,13 @@ def simulate(protocol, thickness, folder):
     power *= protocol["incident_W_m2"] / power.sum()
     photons = power * (wl * 1e-9) / (h*c)
     table = {}
-    for name, (lam, alpha) in tables.items():
+    for name in [*names, "Si"]:
+        if name == "CsSnBr3" and source is not None:
+            if source["kind"] != "scaps_pure_A_from_model":
+                raise ValueError(f"Unknown CsSnBr3 absorption source: {source}")
+            table[name] = pure_a_absorption(REF / source["file"], wl)
+            continue
+        lam, alpha = numeric_pairs(REF / f"absorption {name}.txt").T
         # Explicit boundary model: hold first coefficient in the UV, zero past
         # the longest tabulated wavelength. Below-gap losses remain optical losses.
         table[name] = np.interp(wl, lam, alpha, right=0)
@@ -74,6 +117,8 @@ def simulate(protocol, thickness, folder):
         np.savetxt(folder/f"{cell}.gen", np.c_[pos/1000, g], fmt=["%.11f","%.9E"], delimiter="\t",
                    header="HelioLoop TMM generation\nx (um)\tGeh (#/m3.s)", comments="> ")
         metrics[cell+"_absorbed_mA_cm2"] = float(integral*q/10)
-    return {"metrics": metrics, "illumination_inputs_sha256":
-            {f.name: digest(f) for f in (si_file, spectrum_file)}}
+    inputs = [si_file, spectrum_file]
+    if source is not None:
+        inputs.append(REF / source["file"])
+    return {"metrics": metrics, "illumination_inputs_sha256": {f.name: digest(f) for f in inputs}}
 

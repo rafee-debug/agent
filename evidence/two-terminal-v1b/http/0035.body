@@ -1,0 +1,196 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/vDm+/fujcYbXuliUrIdvgLSx2JY</id>
+  <title>arXiv Query: search_query=all:perovskite OR all:silicon OR all:tandem OR all:transfer OR all:matrix OR all:SCAPS&amp;id_list=&amp;start=0&amp;max_results=4</title>
+  <updated>2026-12-07T06:42:49Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:perovskite+OR+(all:silicon+OR+(all:tandem+OR+(all:transfer+OR+(all:matrix+OR+all:SCAPS))))&amp;start=0&amp;max_results=4&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>4</opensearch:itemsPerPage>
+  <opensearch:totalResults>275269</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2308.01132v1</id>
+    <title>Integrating transfer matrix method into SCAPS-1D for addressing optical losses and per-layer optical properties in perovskite/Silicon tandem solar cells</title>
+    <updated>2023-08-02T13:18:58Z</updated>
+    <link href="https://arxiv.org/abs/2308.01132v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2308.01132v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>SCAPS-1D software ignores optical losses and recombination junction (RJ) layer in studying tandem solar cells (TSCs). This paper presents an optoelectronic study of a perovskite/Silicon TSC, comparing the effects of using two different methods of calculating filtered spectra on the photovoltaic performance parameters of tandem device. It is shown that integrating transfer matrix (TM) method into SCAPS-1D addresses per-layer optical losses and provides a platform for optimizing the RJ layer in TSCs. Using Beer-Lambert (BL) method for calculating the filtered spectra transmitted from the perovskite top sub-cell is revealed to overestimate the cell efficiency by ~4%, due to its inability to fully address optical losses. Also, the BL method fails to tackle any issues regarding optical improvement through ITO ad-layer on the RJ. Using TM formalism, the efficiency of the proposed perovskite/Silicon TSC is shown to be increased from 19.81% to 23.10%, by introducing the ITO ad-layer on the RJ. It is the first time that the effect of filtered spectrum calculation method is clearly investigated in simulating TSCs with SCAPS-1D. The results pave the way to introduce the optical loss effects in SCAPS-1D and demonstrate that the BL method that has been used before needs to be revised.</summary>
+    <category term="physics.optics" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.app-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-08-02T13:18:58Z</published>
+    <arxiv:primary_category term="physics.optics"/>
+    <author>
+      <name>Peymaneh Rafieipour</name>
+    </author>
+    <author>
+      <name>Aminreza Mohandes</name>
+    </author>
+    <author>
+      <name>Mohammad Moaddeli</name>
+    </author>
+    <author>
+      <name>Mansour Kanani</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2008.13696v2</id>
+    <title>Perovskite/silicon tandem solar cells: Effect of luminescent coupling and bifaciality</title>
+    <updated>2020-12-14T13:25:47Z</updated>
+    <link href="https://arxiv.org/abs/2008.13696v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2008.13696v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The power conversion efficiency of the market-dominating silicon photovoltaics approaches its theoretical limit. Bifacial solar operation with harvesting additional light impinging on the module back and the perovskite/silicon tandem device architecture are among the most promising approaches for further increasing the energy yield from a limited area. Here, we calculate the energy output of perovskite/silicon tandem solar cells in monofacial and bifacial operation considering, for the first time, luminescent coupling between two sub-cells. For energy yield calculations we study idealized solar cells at both, standard testing as well as realistic weather conditions in combination with a detailed illumination model for periodic solar panel arrays. Considering typical, experimental photoluminescent quantum yield values we find that more than 50% of excess electron-hole pairs in the perovskite top cell can be utilized by the silicon bottom cell by means of luminescent coupling. As a result, luminescent coupling strongly relaxes the constraints on the top-cell bandgap in monolithic tandem devices. In combination with bifacial operation, the optimum perovskite bandgap shifts from 1.71 eV to the range 1.60-1.65 eV where already high-quality perovskite materials exist. The results can hence change a paradigm in developing the optimum perovskite material for tandem solar cells.</summary>
+    <category term="physics.app-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.comp-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-08-31T15:56:18Z</published>
+    <arxiv:comment>30 pages, 8 figures</arxiv:comment>
+    <arxiv:primary_category term="physics.app-ph"/>
+    <author>
+      <name>Klaus Jäger</name>
+    </author>
+    <author>
+      <name>Peter Tillmann</name>
+    </author>
+    <author>
+      <name>Eugene A. Katz</name>
+    </author>
+    <author>
+      <name>Christiane Becker</name>
+    </author>
+    <arxiv:doi>10.1002/solr.202000628</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1002/solr.202000628" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1509.01612v1</id>
+    <title>Computational design of high performance hybrid perovskite on silicon tandem solar cells</title>
+    <updated>2015-09-04T21:15:33Z</updated>
+    <link href="https://arxiv.org/abs/1509.01612v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1509.01612v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In this study, the optoelectronic properties of a monolithically integrated series-connected tandem solar cell are simulated. Following the large success of hybrid organic-inorganic perovskites, which have recently demonstrated large efficiencies with low production costs, we examine the possibility of using the same perovskites as absorbers in a tandem solar cell. The cell consists in a methylammonium mixed bromide-iodide lead perovskite, CH3NH3PbI3(1-x)Br3x (0 &lt; x &lt; 1), top sub-cell and a single-crystalline silicon bottom sub-cell. A Si-based tunnel junction connects the two sub-cells. Numerical simulations are based on a one-dimensional numerical drift-diffusion model. It is shown that a top cell absorbing material with 20% of bromide and a thickness in the 300-400 nm range affords current matching with the silicon bottom cell. Good interconnection between single cells is ensured by standard n and p doping of the silicon at 5.10^19cm-3 in the tunnel junction. A maximum efficiency of 27% is predicted for the tandem cell, exceeding the efficiencies of stand-alone silicon (17.3%) and perovskite cells (17.9%) taken for our simulations, and more importantly, that of the record crystalline Si cells.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.comp-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2015-09-04T21:15:33Z</published>
+    <arxiv:comment>17 pages, 7 figures</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <author>
+      <name>A. Rolland</name>
+    </author>
+    <author>
+      <name>L. Pedesseau</name>
+    </author>
+    <author>
+      <name>A. Beck</name>
+    </author>
+    <author>
+      <name>M. Kepenekian</name>
+    </author>
+    <author>
+      <name>C. Katan</name>
+    </author>
+    <author>
+      <name>Y. Huang</name>
+    </author>
+    <author>
+      <name>S. Wang</name>
+    </author>
+    <author>
+      <name>C. Cornet</name>
+    </author>
+    <author>
+      <name>O. Durand</name>
+    </author>
+    <author>
+      <name>J. Even</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2511.23004v1</id>
+    <title>CsCl seed layer homogenizes co-evaporated perovskite growth for high-efficiency fully textured perovskite-silicon tandem solar cells</title>
+    <updated>2025-11-28T09:05:24Z</updated>
+    <link href="https://arxiv.org/abs/2511.23004v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2511.23004v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Monolithic perovskite-silicon tandem solar cells experienced a significant increase in efficiency, making them viable for industrial applications. Among the various scalable and industry-compatible metal halide perovskite deposition techniques, co-evaporation stands out as particularly well-suited for perovskite-silicon tandem solar cells due to its ability to conformally cover textured silicon bottom cells. Solution-processed [2-(3,6-Dimethoxy-9H-carbazol-9-yl)ethyl]phosphonic acid (MeO-2PACz) is commonly used as a hole-transporting material for co-evaporated metal halide perovskites. However, we show that it covers the textured surface of silicon bottom cells unevenly, impacting the film growth and leading to the formation of residual PbI2 at the buried interface. The present study reveals via X-ray photoemission electron microscopy (XPEEM) and infrared scattering-type scanning near-field optical microscope (IR s-SNOM) that a CsCl seed layer fosters organic precursor incorporation across the MeO-2PACz/perovskite interface, even in the areas with a thin MeO-2PACz layer, thereby preventing the formation of interfacial PbI2 and leading to larger apparent grains. The improvement of the metal halide perovskite film quality on the MeO-2PACz/perovskite interface and the bulk perovskite film led to 30.3% (29.7% certified) efficient perovskite-silicon tandem solar cell. The present work highlights the importance of a seed layer for a robust growth of co-evaporated metal halide perovskite and represents an important milestone for the transfer of perovskite-silicon tandem solar cells from laboratory to industry.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-11-28T09:05:24Z</published>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <author>
+      <name>Viktor Škorjanc</name>
+    </author>
+    <author>
+      <name>Stefanie Severin</name>
+    </author>
+    <author>
+      <name>Alexander Veber</name>
+    </author>
+    <author>
+      <name>Mauricio J. Prieto</name>
+    </author>
+    <author>
+      <name>Liviu C. Tănase</name>
+    </author>
+    <author>
+      <name>Aleksandra Miaskiewicz</name>
+    </author>
+    <author>
+      <name>Sebastian Weitz</name>
+    </author>
+    <author>
+      <name>Jing-Wen Hsueh</name>
+    </author>
+    <author>
+      <name>Mohamad-Assaad Mawass</name>
+    </author>
+    <author>
+      <name>Lucas de Souza Caldas</name>
+    </author>
+    <author>
+      <name>Suresh Manyarasu</name>
+    </author>
+    <author>
+      <name>Philippe Holzhey</name>
+    </author>
+    <author>
+      <name>Erik Wutke</name>
+    </author>
+    <author>
+      <name>Stepan Demchyshyn</name>
+    </author>
+    <author>
+      <name>Matthew R. Leyden</name>
+    </author>
+    <author>
+      <name>Angelika Harter</name>
+    </author>
+    <author>
+      <name>Roberto Felix Duarte</name>
+    </author>
+    <author>
+      <name>Jona Kurpiers</name>
+    </author>
+    <author>
+      <name>Philipp Wagner</name>
+    </author>
+    <author>
+      <name>Bernd Stannovski</name>
+    </author>
+    <author>
+      <name>Ljiljana Puskar</name>
+    </author>
+    <author>
+      <name>Roland Mainz</name>
+    </author>
+    <author>
+      <name>Daniel Abou-Ras</name>
+    </author>
+    <author>
+      <name>Thomas Schmidt</name>
+    </author>
+    <author>
+      <name>Lars Korte</name>
+    </author>
+    <author>
+      <name>Marcel Roß</name>
+    </author>
+    <author>
+      <name>Steve Albrecht</name>
+    </author>
+  </entry>
+</feed>

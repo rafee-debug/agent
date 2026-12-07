@@ -9,10 +9,14 @@ param(
     [string]$ModelEndpoint,
     [string]$ModelName = "pv-planner",
     [switch]$Tandem,
+    [ValidateSet("v1", "v1b")][string]$TandemProtocol,
     [switch]$VerifyOnly
 )
 $ErrorActionPreference = "Stop"
 if ($Tandem -and $Study) { throw "The tandem extension uses its own locked reference protocol." }
+if ($TandemProtocol -and !$Tandem) { throw "-TandemProtocol requires -Tandem." }
+$protocolArgs = @()
+if ($TandemProtocol) { $protocolArgs = @("--protocol", $TandemProtocol) }
 $module = if ($Tandem) { "pvagent.two_terminal" } else { "pvagent" }
 $RunDirectory = [IO.Path]::GetFullPath($RunDirectory)
 $RuntimeDirectory = [IO.Path]::GetFullPath($RuntimeDirectory)
@@ -54,7 +58,7 @@ try {
     }
     $env:PYTHONDONTWRITEBYTECODE = "1"
     if ($VerifyOnly) {
-        & $venv -m $module verify --run-dir $RunDirectory
+        & $venv -m $module verify --run-dir $RunDirectory @protocolArgs
         if ($LASTEXITCODE -ne 0) { throw "Evidence verification failed" }
         return
     }
@@ -97,10 +101,10 @@ try {
     $runArgs = @("-m", $module, "run", "--run-dir", $RunDirectory, "--scaps", $ScapsExe,
                  "--endpoint", $ModelEndpoint, "--model", $ModelName)
     if ($Study) { $runArgs += @("--study", $Study, "--study-sha256", $StudyHash) }
-    & $venv @runArgs
+    & $venv @runArgs @protocolArgs
     $campaignExit = $LASTEXITCODE
     if ($campaignExit -ne 0 -and !($Tandem -and $campaignExit -eq 2)) { throw "Research run incomplete. Inspect $RunDirectory/result.json and the journal." }
-    & $venv -m $module verify --run-dir $RunDirectory
+    & $venv -m $module verify --run-dir $RunDirectory @protocolArgs
     if ($LASTEXITCODE -ne 0) { throw "Evidence verification failed" }
     if ($campaignExit -eq 2) { exit 2 }
 } finally {

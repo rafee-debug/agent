@@ -12,6 +12,8 @@ The tandem study reconstructs the published CsSnBr₃/silicon device with a 250 
 
 Run `.\Run-Study.ps1 -Tandem -RunDirectory .\runs\two-terminal` from PowerShell. The tandem guide describes the original source files, the mislabeled top deck, the reconstructed optical inputs, and the distinction between the archived 32.70% device and the later 29.76% journal case. [Tandem results, methods and reproduction commands](TANDEM.md) · [Locked tandem benchmark](protocol/tandem-v1.json) · [Source dataset](https://doi.org/10.17632/v8jhf7r6tf.1)
 
+The separate January **v1b** attempt uses the active CsSnBr₃ material absorption model at the same published geometry. Its report gives the Solcore and native SCAPS results and accounts for the remaining loss against the available above-gap photons. [v1b report and replay commands](tandem-reference-v1b/README.md)
+
 ## What the benchmark shows
 
 | Simulated device | Series resistance (Ω·cm²) | Solcore efficiency | SCAPS-1D efficiency |
