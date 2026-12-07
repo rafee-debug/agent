@@ -1,20 +1,17 @@
 """Run or replay HelioLoop's locked two-terminal computational screening campaign."""
 import argparse
-import io
 import importlib.metadata as md
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 from urllib.parse import urlsplit
-import zipfile
 
 from filelock import FileLock
 import numpy as np
 
-from ..journal import Journal
+from ..journal import Journal, verify_historical
 from ..physics import ROOT, digest, operating_points
 from .campaign import (ENGINES, admissible, assessment, assemble, report, retrieve,
                        run, series_output, status)
@@ -86,29 +83,13 @@ def replay(j, p, version, final=False):
 
 
 HISTORICAL_REPLAYS = {
+    ("v1b", "ecd1fe5ad68a31356359e2466ffe8aa60b617e8cc725e8f5ee6c3cfcbf5f00d5"):
+        "a32a3f9f71cd460eb10bdba863191c035471718a",
     ("v1", "9a0054a2a47c0b1c9a06d2e237b7b9c0212f7f3c3dff3ab93aef371765135561"):
         "21b0c2f86e3a9ca3ea1ba5e4c1827fe20ceeeee2",
     ("v1b", "2cd55511a678b656476645e2e6c16d074b315e7e8a8b7032541b1d91e030143e"):
         "b949db9dd0768f22bc30b6a8fc2ecb21d9a163c6",
 }
-
-
-def verify_historical(run_dir, version, revision):
-    """Use the published verifier and its original byte-pinned dependencies."""
-    paths = ["pvagent", "protocol", "tandem-reference", "requirements.lock"]
-    if version == "v1b":
-        paths.append("tandem-reference-v1b")
-    with tempfile.TemporaryDirectory(prefix="helioloop_replay_") as tmp:
-        snapshot = subprocess.run(["git", "archive", "--format=zip", revision, *paths],
-                                  cwd=ROOT, capture_output=True)
-        if snapshot.returncode:
-            raise ValueError(f"Historical {version} replay requires Git and commit {revision}")
-        with zipfile.ZipFile(io.BytesIO(snapshot.stdout)) as archive:
-            archive.extractall(tmp)
-        env = dict(os.environ)
-        env.pop("PYTHONPATH", None)
-        return subprocess.run([sys.executable, "-B", "-m", "pvagent.two_terminal", "verify",
-                               "--run-dir", str(run_dir.resolve())], cwd=tmp, env=env).returncode
 
 
 def main():

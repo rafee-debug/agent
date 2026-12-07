@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .critic import result_summary
 from .physics import check_inputs, scaps_run, solcore_run
-from .retrieval import literature, materials, web_search
+from .retrieval import citations, literature, materials, references, web_search
 from .tandem import ideal_tandem
 from .studies import catalog_actions
 
@@ -125,6 +125,9 @@ def run_tool(journal, action, protocol, scaps_exe):
             output["curve"] = (folder/"curve.csv").relative_to(journal.root).as_posix()
         elif tool == "literature":
             output = literature(journal.http, **args)
+        elif tool in ("citations", "references"):
+            lookup = citations if tool == "citations" else references
+            output = lookup(journal.http, **args)
         elif tool == "materials":
             output = materials(journal.http, **args)
         elif tool == "web":
