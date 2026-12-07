@@ -1,0 +1,7 @@
+# April TiO₂ reference qualification
+
+Paz Totolhua et al. report the 200 nm CsSnBr₃ / 278 µm silicon case in the last three rows of Table 2. The archived PDF is the authors’ published paper, distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The JSON transcription preserves their values. Section 3.6 specifies 10% front reflectance and a 20% intermediate loss applied to silicon. Section 2 describes a transparent recombination interface. Equation 7 filters the spectrum by absorption through four layers. The paper gives no wavelength-resolved real indices for the complete stack or quantified optical return to CsSnBr₃. [Publisher](https://doi.org/10.3390/pr14091415)
+
+Run `python tandem-reference-v2/verify.py` from the repository root to verify the pinned protocol, source manifest and source files and to repeat the normalization check. At whole-stack one sun the matched bottom cell's reported voltage, current and fill factor imply 10.84999704% PCE. The paper reports 19.22%. Even the largest PCE compatible with all three metric tolerances is 11.614021985%. A filtered-input denominator could account for a different subcell efficiency convention. Confirming that denominator requires independent evidence.
+
+The versioned reference stops at input qualification. No v2 electrical simulation or thickness screening was performed. The active v1 run and its replay continue to use the January device.

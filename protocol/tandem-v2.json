@@ -1,0 +1,68 @@
+{
+  "id": "paz-totolhua-processes-tio2-v2-2t",
+  "purpose": "Computational candidate screening of CsSnBr3 / crystalline silicon two-terminal tandems",
+  "reference_doi": "10.3390/pr14091415",
+  "method": "https://arxiv.org/abs/2308.01132",
+  "archive_sha256": "9253bb7ad5d12dffd3f1bc6c8033f5602397572d615b7928ab7ffb3428556f0b",
+  "incident_W_m2": 1000,
+  "temperature_K": 300,
+  "published": {
+    "voc_V": 1.83,
+    "jsc_mA_cm2": 19.02,
+    "ff_pct": 85.3,
+    "pce_pct": 29.76
+  },
+  "absolute_tolerances": {
+    "voc_V": 0.015,
+    "jsc_mA_cm2": 0.55,
+    "ff_pct": 1.5,
+    "pce_pct": 0.25
+  },
+  "maximum_subcell_jsc_difference_mA_cm2": 0.5,
+  "maximum_tandem_voltage_rmse_V": 0.025,
+  "curve_test_current_fractions": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "top_absorber_nm": 200,
+  "thickness_grid_nm": [
+    150,
+    175,
+    225,
+    250,
+    275,
+    300,
+    325,
+    350
+  ],
+  "post_reproduction_improvement_pp": 0.1,
+  "layers_nm": {
+    "FTO": 500,
+    "TiO2": 40,
+    "CsSnBr3": 200,
+    "rGO": 50,
+    "Si_emitter": 500,
+    "Si_base": 278000,
+    "Si_BSF": 10000
+  },
+  "approximate_constant_real_indices": {},
+  "material_lookup": [
+    "Br3CsSn",
+    "Si"
+  ],
+  "optical_model": "Paper Eq. 7 filters the bottom spectrum by layer absorption. Section 3.6 assumes 10% front loss and 20% intermediate reflection on the bottom cell. There is no specified return-pass generation or wavelength-resolved real-index dataset.",
+  "calibration": "Requires April case standalone J-V data; no January calibration has been substituted.",
+  "source_limitations": [
+    "No wavelength-resolved real indices for a verified coherent stack.",
+    "Table 2 matched bottom-cell efficiency has no consistent full-stack one-sun normalization with the other three metrics.",
+    "The paper plots J-V data; January stage 4, 6 and 7 tables belong to another device."
+  ],
+  "reference_inputs_fully_verified": false
+}

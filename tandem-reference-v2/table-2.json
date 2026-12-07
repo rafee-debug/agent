@@ -1,0 +1,27 @@
+{
+  "source": "https://doi.org/10.3390/pr14091415",
+  "source_pdf": "https://mdpi-res.com/d_attachment/processes/processes-14-01415/article_deploy/processes-14-01415.pdf",
+  "location": "Section 3.6 and Table 2, final three rows, TiO2 case",
+  "front_reflectance_fraction": 0.1,
+  "intermediate_reflectance_fraction": 0.2,
+  "published": {
+    "top": {
+      "voc_V": 1.15,
+      "jsc_mA_cm2": 19.02,
+      "ff_pct": 86.03,
+      "pce_pct": 18.84
+    },
+    "bottom": {
+      "voc_V": 0.68,
+      "jsc_mA_cm2": 19.02,
+      "ff_pct": 83.89,
+      "pce_pct": 19.22
+    },
+    "tandem": {
+      "voc_V": 1.83,
+      "jsc_mA_cm2": 19.02,
+      "ff_pct": 85.3,
+      "pce_pct": 29.76
+    }
+  }
+}
