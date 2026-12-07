@@ -1,0 +1,45 @@
+{
+  "label": "Computational candidate screening",
+  "reference": "paz-totolhua-processes-tio2-v2-2t",
+  "status": "REFERENCE_METRICS_INCONSISTENT",
+  "numerical_reproduction_performed": false,
+  "screening_target": null,
+  "checks": {
+    "top": {
+      "implied_pce_pct": 18.8173419,
+      "implied_interval_pct": [
+        17.720404285,
+        19.956008465
+      ],
+      "required_interval_pct": [
+        18.59,
+        19.09
+      ],
+      "overlap": true
+    },
+    "bottom": {
+      "implied_pce_pct": 10.84999704,
+      "implied_interval_pct": [
+        10.119592945,
+        11.614021985
+      ],
+      "required_interval_pct": [
+        18.97,
+        19.47
+      ],
+      "overlap": false
+    },
+    "tandem": {
+      "implied_pce_pct": 29.690029800000005,
+      "implied_interval_pct": [
+        28.0923159,
+        31.340572200000004
+      ],
+      "required_interval_pct": [
+        29.51,
+        30.01
+      ],
+      "overlap": true
+    }
+  }
+}
