@@ -4,6 +4,14 @@ HelioLoop is a single research agent for computational photovoltaic device scree
 
 [Research results and J–V curves](RESULTS.md) · [Physics and operator guide](OPERATOR.md) · [Frozen benchmark](protocol/benchmark.json) · [Machine-readable result](evidence/contact-study/result.json)
 
+## Two-terminal perovskite/silicon extension
+
+**Reproduction failed.** The archived tandem reports 32.70% efficiency. The reconstruction gave 7.25% in Solcore and 7.99% in SCAPS-1D. Both engines put the top cell near 4.72 mA/cm² against 21.57 mA/cm² in the reference. The critic kept the screening gate closed. [Verified run and numeric checks](evidence/two-terminal/result.json)
+
+The tandem study reconstructs the published CsSnBr₃/silicon device with a 250 nm top absorber and 130 µm silicon base. One local planner selects research and simulation tools. A transfer-matrix calculation supplies both cells’ optical generation. Solcore and native SCAPS-1D each calculate the two subcell J–V curves, which the agent joins at common current. The critic checks the held-out curves, each engine’s efficiency and agreement, and a maximum top-to-bottom current mismatch of 0.50 mA/cm². Screening a different absorber thickness requires a successful reference reproduction.
+
+Run `.\Run-Study.ps1 -Tandem -RunDirectory .\runs\two-terminal` from PowerShell. The tandem guide describes the original source files, the mislabeled top deck, the reconstructed optical inputs, and the distinction between the archived 32.70% device and the later 29.76% journal case. [Tandem results, methods and reproduction commands](TANDEM.md) · [Locked tandem benchmark](protocol/tandem-v1.json) · [Source dataset](https://doi.org/10.17632/v8jhf7r6tf.1)
+
 ## What the benchmark shows
 
 | Simulated device | Series resistance (Ω·cm²) | Solcore efficiency | SCAPS-1D efficiency |
@@ -37,7 +45,7 @@ A repeated invocation with the same run directory resumes from completed tool ca
 
 ## Run the tests and replay the evidence
 
-From the repository root, these commands create a Python 3.12 environment, run the six regression tests, and audit all three archived studies. After dependency installation, these checks run offline. The tests exercise unit conversion, missing evidence, numerical disagreement, and artifact integrity.
+From the repository root, these commands create a Python 3.12 environment, run the regression tests, and audit the archived studies. After dependency installation, these checks run offline. The tests exercise unit conversion, current matching, series coupling, target locking, missing evidence, numerical disagreement, and artifact integrity.
 
 ```powershell
 py -3.12 -m venv .venv

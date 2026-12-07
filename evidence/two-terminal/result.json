@@ -1,0 +1,294 @@
+{
+  "label": "Computational candidate screening",
+  "status": "REPRODUCTION_FAILED",
+  "reference_doi": "10.17632/v8jhf7r6tf.1",
+  "target_pce_pct": null,
+  "reproduction": {
+    "passed": false,
+    "checks": {
+      "solcore/top/voc_V": {
+        "absolute_error": 0.061199042673570236,
+        "limit": 0.015,
+        "passed": false
+      },
+      "solcore/top/jsc_mA_cm2": {
+        "absolute_error": 16.851830560874912,
+        "limit": 0.55,
+        "passed": false
+      },
+      "solcore/top/ff_pct": {
+        "absolute_error": 3.7104158287889675,
+        "limit": 1.5,
+        "passed": false
+      },
+      "solcore/top/pce_pct": {
+        "absolute_error": 17.070999404636986,
+        "limit": 0.25,
+        "passed": false
+      },
+      "solcore/bottom/voc_V": {
+        "absolute_error": 0.058053094669847316,
+        "limit": 0.015,
+        "passed": false
+      },
+      "solcore/bottom/jsc_mA_cm2": {
+        "absolute_error": 1.7440775934052368,
+        "limit": 0.55,
+        "passed": false
+      },
+      "solcore/bottom/ff_pct": {
+        "absolute_error": 0.015635297870957743,
+        "limit": 1.5,
+        "passed": true
+      },
+      "solcore/bottom/pce_pct": {
+        "absolute_error": 2.0088946450899368,
+        "limit": 0.25,
+        "passed": false
+      },
+      "solcore/tandem/voc_V": {
+        "absolute_error": 0.0035866991024102735,
+        "limit": 0.015,
+        "passed": true
+      },
+      "solcore/tandem/jsc_mA_cm2": {
+        "absolute_error": 16.850962316022486,
+        "limit": 0.55,
+        "passed": false
+      },
+      "solcore/tandem/ff_pct": {
+        "absolute_error": 1.3633332333788672,
+        "limit": 1.5,
+        "passed": true
+      },
+      "solcore/tandem/pce_pct": {
+        "absolute_error": 25.449916167273237,
+        "limit": 0.25,
+        "passed": false
+      },
+      "solcore/Jsc_match": {
+        "absolute_error": 18.597003863065755,
+        "limit": 0.5,
+        "passed": false
+      },
+      "solcore/curve_rmse_V": {
+        "absolute_error": null,
+        "limit": 0.025,
+        "passed": false
+      },
+      "scaps/top/voc_V": {
+        "absolute_error": 0.01945127971822802,
+        "limit": 0.015,
+        "passed": false
+      },
+      "scaps/top/jsc_mA_cm2": {
+        "absolute_error": 16.85216242848887,
+        "limit": 0.55,
+        "passed": false
+      },
+      "scaps/top/ff_pct": {
+        "absolute_error": 2.2615723385722077,
+        "limit": 1.5,
+        "passed": false
+      },
+      "scaps/top/pce_pct": {
+        "absolute_error": 16.429650204853214,
+        "limit": 0.25,
+        "passed": false
+      },
+      "scaps/bottom/voc_V": {
+        "absolute_error": 0.07237152009242376,
+        "limit": 0.015,
+        "passed": false
+      },
+      "scaps/bottom/jsc_mA_cm2": {
+        "absolute_error": 1.7125503366385502,
+        "limit": 0.55,
+        "passed": false
+      },
+      "scaps/bottom/ff_pct": {
+        "absolute_error": 0.915706783703996,
+        "limit": 1.5,
+        "passed": true
+      },
+      "scaps/bottom/pce_pct": {
+        "absolute_error": 2.416691226998168,
+        "limit": 0.25,
+        "passed": false
+      },
+      "scaps/tandem/voc_V": {
+        "absolute_error": 0.09138204871196431,
+        "limit": 0.015,
+        "passed": false
+      },
+      "scaps/tandem/jsc_mA_cm2": {
+        "absolute_error": 16.851040352611125,
+        "limit": 0.55,
+        "passed": false
+      },
+      "scaps/tandem/ff_pct": {
+        "absolute_error": 5.39113941886049,
+        "limit": 1.5,
+        "passed": false
+      },
+      "scaps/tandem/pce_pct": {
+        "absolute_error": 24.7067739705301,
+        "limit": 0.25,
+        "passed": false
+      },
+      "scaps/Jsc_match": {
+        "absolute_error": 18.565808473913027,
+        "limit": 0.5,
+        "passed": false
+      },
+      "scaps/curve_rmse_V": {
+        "absolute_error": null,
+        "limit": 0.025,
+        "passed": false
+      },
+      "agreement/top/voc_V": {
+        "absolute_error": 0.08065032239179826,
+        "limit": 0.015,
+        "passed": false
+      },
+      "agreement/top/jsc_mA_cm2": {
+        "absolute_error": 0.0003318676139576482,
+        "limit": 0.55,
+        "passed": true
+      },
+      "agreement/top/ff_pct": {
+        "absolute_error": 5.971988167361175,
+        "limit": 1.5,
+        "passed": false
+      },
+      "agreement/top/pce_pct": {
+        "absolute_error": 0.641349199783769,
+        "limit": 0.25,
+        "passed": false
+      },
+      "agreement/bottom/voc_V": {
+        "absolute_error": 0.014318425422576442,
+        "limit": 0.015,
+        "passed": true
+      },
+      "agreement/bottom/jsc_mA_cm2": {
+        "absolute_error": 0.03152725676668666,
+        "limit": 0.55,
+        "passed": true
+      },
+      "agreement/bottom/ff_pct": {
+        "absolute_error": 0.9313420815749538,
+        "limit": 1.5,
+        "passed": true
+      },
+      "agreement/bottom/pce_pct": {
+        "absolute_error": 0.4077965819082312,
+        "limit": 0.25,
+        "passed": false
+      },
+      "agreement/tandem/voc_V": {
+        "absolute_error": 0.09496874781437459,
+        "limit": 0.015,
+        "passed": false
+      },
+      "agreement/tandem/jsc_mA_cm2": {
+        "absolute_error": 7.803658863902996e-05,
+        "limit": 0.55,
+        "passed": true
+      },
+      "agreement/tandem/ff_pct": {
+        "absolute_error": 4.027806185481623,
+        "limit": 1.5,
+        "passed": false
+      },
+      "agreement/tandem/pce_pct": {
+        "absolute_error": 0.7431421967431344,
+        "limit": 0.25,
+        "passed": false
+      }
+    }
+  },
+  "screened": {},
+  "measurements": [
+    {
+      "thickness_nm": 250,
+      "tool": "optics",
+      "max_energy_residual": 2.220446049250313e-16,
+      "top_absorbed_mA_cm2": 4.7160370110762555,
+      "bottom_absorbed_mA_cm2": 23.313040875835075,
+      "folder": "calls/0053-optics"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "bottom",
+      "tool": "solcore",
+      "voc_V": 0.6761795366288447,
+      "jsc_mA_cm2": 23.313040873405235,
+      "ff_pct": 82.7068356115197,
+      "pce_pct": 13.037741124089937,
+      "vmpp_V": 0.5864460431654677,
+      "jmpp_mA_cm2": 22.23178291683229,
+      "folder": "calls/0058-solcore"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "bottom",
+      "tool": "scaps",
+      "voc_V": 0.6904979620514211,
+      "jsc_mA_cm2": 23.28151361663855,
+      "ff_pct": 83.63817769309465,
+      "pce_pct": 13.445537705998168,
+      "vmpp_V": 0.60076191911,
+      "jmpp_mA_cm2": 22.3808089,
+      "folder": "calls/0064-scaps"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "top",
+      "tool": "scaps",
+      "voc_V": 1.173884086660543,
+      "jsc_mA_cm2": 4.715705142725523,
+      "ff_pct": 87.75904575580954,
+      "pce_pct": 4.858069794546782,
+      "vmpp_V": 1.0731959903169999,
+      "jmpp_mA_cm2": 4.52673122,
+      "folder": "calls/0070-scaps"
+    },
+    {
+      "thickness_nm": 250,
+      "engine": "scaps",
+      "tool": "series",
+      "voc_V": 1.8643820487119642,
+      "jsc_mA_cm2": 4.715959647388875,
+      "ff_pct": 90.91113941886049,
+      "pce_pct": 7.993226029469902,
+      "vmpp_V": 1.741915448740678,
+      "jmpp_mA_cm2": 4.58875661,
+      "folder": "calls/0076-series"
+    },
+    {
+      "thickness_nm": 250,
+      "cell": "top",
+      "tool": "solcore",
+      "voc_V": 1.0932337642687446,
+      "jsc_mA_cm2": 4.71603701033948,
+      "ff_pct": 81.78705758844836,
+      "pce_pct": 4.216720594763013,
+      "vmpp_V": 0.9420000000000002,
+      "jmpp_mA_cm2": 4.476348826712327,
+      "folder": "calls/0082-solcore"
+    },
+    {
+      "thickness_nm": 250,
+      "engine": "solcore",
+      "tool": "series",
+      "voc_V": 1.7694133008975896,
+      "jsc_mA_cm2": 4.716037683977514,
+      "ff_pct": 86.88333323337886,
+      "pce_pct": 7.250083832726768,
+      "vmpp_V": 1.5865053779063327,
+      "jmpp_mA_cm2": 4.569845103389755,
+      "folder": "calls/0088-series"
+    }
+  ]
+}

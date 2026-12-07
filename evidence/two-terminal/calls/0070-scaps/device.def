@@ -1,0 +1,364 @@
+> SCAPS 3.3.11 ELIS-UGent: Version scaps3311.exe, dated 07-10-2023, 12:15:54 Problem definition file
+> last saved by SCAPS: 	04-01-2026 at 20:46:44
+> 
+> 
+> Comments (to be) included in the def file
+> Can be edited by the user
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	26-02-2024 at 00:32:28
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\Celda solar inverted perovsite-silicio mas SRO.def
+> last saved: 	19-02-2024 at 17:25:15
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	26-02-2024 at 00:28:12
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\Celda solar inverted perovsite-silicio mas SRO.def
+> last saved: 	19-02-2024 at 17:25:15
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	24-02-2024 at 00:57:17
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\PerovskiteMAPbI3-Tandem optimizada-22.89%.def
+> last saved: 	20-02-2024 at 00:24:55
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	26-02-2024 at 00:22:25
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\Celda solar inverted perovsite-silicio mas SRO.def
+> last saved: 	19-02-2024 at 17:25:15
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	26-02-2024 at 00:22:25
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\Celda solar inverted perovsite-silicio mas SRO.def
+> last saved: 	19-02-2024 at 17:25:15
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	20-02-2024 at 00:40:40
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\PerovskiteMAPbI3-Tandem optimizada-22.89%.def
+> last saved: 	20-02-2024 at 00:24:55
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	19-02-2024 at 14:47:27
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\PerovskiteMAPbI3-Tandem optimizada-GRAFENO-SRO actual.def
+> last saved: 	20-09-2023 at 01:02:48
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	19-02-2024 at 14:36:11
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\PerovskiteMAPbI3-Tandem optimizada-GRAFENO-SRO actual.def
+> last saved: 	20-09-2023 at 01:02:48
+> 
+> SCAPS 3.3.10 ELIS-UGent: Version scaps3310.exe, dated 10-04-2021, 10:22:08
+> SCAPS Material parameters file, saved on 	19-02-2024 at 14:35:39
+> problem definition file loaded :
+> c:\Program Files (x86)\Scaps3309\def\PerovskiteMAPbI3-Tandem optimizada-GRAFENO-SRO actual.def
+> last saved: 	20-09-2023 at 01:02:48
+> 
+convergence
+
+recalculate mesh :  1 (0: fixed mesh, 1: adaptive mesh)
+maximum mesh changes per iteration step : 10
+maximum ratio between neighbouring points :  1.60e+00
+minimum ratio between neighbouring points :  1.05e+00
+generation limit :  1.00e+00 microA/cm2
+recombination limit :  1.00e-03 microA/cm2
+Mott-Schottky analysis epsilon of sheet side :  0	(left side = -1; right side = +1)
+Mott-Schottky analysis number of points :  3	(3 or 5 as of december 2008)
+Mott-Schottky analysis polynomial order middle :  2	(1 or 2 as of december 2008)
+Mott-Schottky analysis polynomial order edges:  1	(1 or 2 as of december 2008)
+Mott-Schottky analysis epsilon of layer number : -1
+Mott-Schottky analysis defect number :  0
+Mott-Schottky analysis level number :  0
+Mott-Schottky analysis eh type :  1
+Mott-Schottky analysis constant epsilon :   10.00000000
+Mott-Schottky analysis epsilon(x) mode for NW :  0
+Mott-Schottky analysis smooth epsilon for NW :  0
+
+
+back contact
+
+flatband : 1 (1: flatband contact imposed; 0: fixed Phi_m value)
+recalculate : 1 (1 = do or 0 = do not recalculate phi_m to set flatband in each batch step)
+Sn :  1.000e+01 [m/s]
+Sp :  1.000e+01 [m/s]
+Tunneling to contact: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+
+
+layer
+
+name : FTO
+d : 5.000000000000e-07 [m]
+composition grading :	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	 0	 1	[-]
+v_th_n : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+v_th_p : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+eps : 9.000000000e+00	9.000000000e+00	10.000000	10.000000	10.000000	9.000000000e+00	9.000000000e+00	0	0	[-]
+chi : 4.000000000e+00	4.000000000e+00	1.000000	1.000000	1.000000	4.000000000e+00	4.000000000e+00	0	0	[eV]
+Eg : 3.500000000e+00	3.500000000e+00	0.500000	1.000000	1.000000	3.500000000e+00	3.500000000e+00	0	0	[eV]
+Nc : 2.020000000e+24	2.020000000e+24	1.000000e+01	1.000000e+01	1.000000e+01	2.020000000e+24	2.020000000e+24	0	0	[/m^3]
+Nv : 1.800000000e+25	1.800000000e+25	1.000000e+01	1.000000e+01	1.000000e+01	1.800000000e+25	1.800000000e+25	0	0	[/m^3]
+mu_n : 2.000000000e-03	2.000000000e-03	1.000000e-03	1.000000e+00	1.000000e+00	2.000000000e-03	2.000000000e-03	0	0	[m^2/Vs]
+mu_p : 1.000000000e-05	1.000000000e-05	1.000000e-03	1.000000e+00	1.000000e+00	1.000000000e-05	1.000000000e-05	0	0	[m^2/Vs]
+Tunneling in layer: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+Relative hole mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+K_rad : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^3/s]
+c_n_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+c_p_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+Na(uniform) : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	2	[/m^3]
+Nd(uniform) : 2.000000000e+25	2.000000000e+25	1.000000e+01	1.000000e+01	1.000000e+01	2.000000000e+25	2.000000000e+25	0	2	[/m^3]
+absorption grading :	 1107.12	 1033.31	  250.00	  250.00	    0.00	    1.20	    1.20	 7	 0	[nm]
+absorptionmodel pure A material (y=0) : from file
+absorptionfile pure A material (y=0) : Si.abs
+absorption pure B material (y=1), model : coefficients A and B (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), A : 9.129e+06 [/(m*sqrt(eV))] (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), B : 0.000e+00 [sqrt(eV)/m] (line inserted for compatibility with SCAPS until 3.3.06)
+absorption pure B material (y=1), model : from model
+absorption model B, model : sqrt(hv-Eg) law (SCAPS traditional)
+absorption model B, value of parameter 1 :   1.000000e+05
+absorption model B, value of parameter 2 :   0.000000e+00
+
+srhrecombination
+
+type : neutral ( 1 level(s) )
+energy distribution : single
+Reference for defect energy : 0 ; 0 = above EV (SCAPS<2.7); 1 = above Ei; 2 = below EC
+Ekar : 0.1000 [eV]
+Nt(uniform) : 1.000000000e+21	1.000000000e+20	1.000000e+20	1.000000e+00	1.000000e+00	1.000000000e+21	1.000000000e+21	0	2	[/m^3]
+profile : homogenous
+Lkar : 1.000e+00 [m]
+Nleft : 1.000000000e+21 [/m^3]
+Nright : 1.000000000e+21 [/m^3]
+leveltype : neutral	
+sigma_n : 1.000000000e-19 [m^2]
+sigma_p : 1.000000000e-19 [m^2]
+Et : 0.600	[eV]
+
+interface properties
+
+interfacename : FTO / next
+Intraband tunneling : 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+
+layer
+
+name : TiO2
+d : 4.500000000000e-08 [m]
+composition grading :	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	 0	 1	[-]
+v_th_n : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+v_th_p : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+eps : 9.000000000e+00	9.000000000e+00	10.000000	10.000000	10.000000	9.000000000e+00	9.000000000e+00	0	0	[-]
+chi : 4.260000000e+00	4.260000000e+00	1.000000	1.000000	1.000000	4.260000000e+00	4.260000000e+00	0	0	[eV]
+Eg : 3.200000000e+00	3.200000000e+00	0.500000	1.000000	1.000000	3.200000000e+00	3.200000000e+00	0	0	[eV]
+Nc : 2.200000000e+24	2.200000000e+24	1.000000e+01	1.000000e+01	1.000000e+01	2.200000000e+24	2.200000000e+24	0	0	[/m^3]
+Nv : 2.200000000e+25	2.200000000e+25	1.000000e+01	1.000000e+01	1.000000e+01	2.200000000e+25	2.200000000e+25	0	0	[/m^3]
+mu_n : 2.000000000e-03	2.000000000e-03	1.000000e-03	1.000000e+00	1.000000e+00	2.000000000e-03	2.000000000e-03	0	0	[m^2/Vs]
+mu_p : 1.000000000e-03	1.000000000e-03	1.000000e-03	1.000000e+00	1.000000e+00	1.000000000e-03	1.000000000e-03	0	0	[m^2/Vs]
+Tunneling in layer: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+Relative hole mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+K_rad : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^3/s]
+c_n_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+c_p_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+Na(uniform) : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	2	[/m^3]
+Nd(uniform) : 1.000000000e+22	1.000000000e+22	1.000000e+01	1.000000e+01	1.000000e+01	1.000000000e+22	1.000000000e+22	0	2	[/m^3]
+absorption grading :	 1107.12	 1033.31	  250.00	  250.00	    0.00	    1.20	    1.20	 7	 0	[nm]
+absorptionmodel pure A material (y=0) : from file
+absorptionfile pure A material (y=0) : Si.abs
+absorption pure B material (y=1), model : coefficients A and B (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), A : 9.129e+06 [/(m*sqrt(eV))] (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), B : 0.000e+00 [sqrt(eV)/m] (line inserted for compatibility with SCAPS until 3.3.06)
+absorption pure B material (y=1), model : from model
+absorption model B, model : sqrt(hv-Eg) law (SCAPS traditional)
+absorption model B, value of parameter 1 :   1.000000e+05
+absorption model B, value of parameter 2 :   0.000000e+00
+
+srhrecombination
+
+type : neutral ( 1 level(s) )
+energy distribution : single
+Reference for defect energy : 0 ; 0 = above EV (SCAPS<2.7); 1 = above Ei; 2 = below EC
+Ekar : 0.1000 [eV]
+Nt(uniform) : 1.000000000e+21	1.000000000e+20	1.000000e+20	1.000000e+00	1.000000e+00	1.000000000e+21	1.000000000e+21	0	2	[/m^3]
+profile : homogenous
+Lkar : 1.000e+00 [m]
+Nleft : 1.000000000e+21 [/m^3]
+Nright : 1.000000000e+21 [/m^3]
+leveltype : neutral	
+sigma_n : 1.000000000e-19 [m^2]
+sigma_p : 1.000000000e-19 [m^2]
+Et : 0.600	[eV]
+
+interface properties
+
+interfacename : TiO2 / next
+Intraband tunneling : 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+
+interface recombination
+
+type : neutral
+sigma_nleft : 1e-23 [m^2]
+sigma_nright : 1e-23 [m^2]
+sigma_pleft : 1e-23 [m^2]
+sigma_pright : 1e-23 [m^2]
+Tunneling to trap: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+energy distribution : gauss
+Reference for defect energy :  3 ; 3 = above highest EV; 4 = below lowest EC; 5 = above Ei left; 6 = above Ei right; 7 = above EV left (= SCAPS%<2.7 reference); 8 = above EV right; 9 = above middle of interface gap
+Et : 0.85 [eV]
+Ekar :  0.10 [eV]
+N : 1e17 [/m^2]
+
+
+layer
+
+name : CsSnBr3
+d : 2.500000000000e-07 [m]
+composition grading :	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	 0	 1	[-]
+v_th_n : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+v_th_p : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+eps : 5.900000000e+00	5.900000000e+00	10.000000	10.000000	10.000000	5.900000000e+00	5.900000000e+00	0	0	[-]
+chi : 4.070000000e+00	4.070000000e+00	1.000000	1.000000	1.000000	4.070000000e+00	4.070000000e+00	0	0	[eV]
+Eg : 1.750000000e+00	1.750000000e+00	0.500000	1.000000	1.000000	1.750000000e+00	1.750000000e+00	0	0	[eV]
+Nc : 1.000000000e+25	1.000000000e+25	1.000000e+01	1.000000e+01	1.000000e+01	1.000000000e+25	1.000000000e+25	0	0	[/m^3]
+Nv : 1.000000000e+25	1.000000000e+25	1.000000e+01	1.000000e+01	1.000000e+01	1.000000000e+25	1.000000000e+25	0	0	[/m^3]
+mu_n : 2.000000000e-04	2.000000000e-04	1.000000e-03	1.000000e+00	1.000000e+00	2.000000000e-04	2.000000000e-04	0	0	[m^2/Vs]
+mu_p : 2.000000000e-04	2.000000000e-04	1.000000e-03	1.000000e+00	1.000000e+00	2.000000000e-04	2.000000000e-04	0	0	[m^2/Vs]
+Tunneling in layer: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+Relative hole mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+K_rad : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^3/s]
+c_n_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+c_p_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+Na(uniform) : 1.000000000e+21	1.000000000e+21	1.000000e+01	1.000000e+01	1.000000e+01	1.000000000e+21	1.000000000e+21	0	2	[/m^3]
+Nd(uniform) : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	2	[/m^3]
+absorption grading :	 1107.12	 1033.31	  250.00	  250.00	    0.00	    1.20	    1.20	 7	 0	[nm]
+absorptionmodel pure A material (y=0) : from file
+absorptionfile pure A material (y=0) : Si.abs
+absorption pure B material (y=1), model : coefficients A and B (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), A : 9.129e+06 [/(m*sqrt(eV))] (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), B : 0.000e+00 [sqrt(eV)/m] (line inserted for compatibility with SCAPS until 3.3.06)
+absorption pure B material (y=1), model : from model
+absorption model B, model : sqrt(hv-Eg) law (SCAPS traditional)
+absorption model B, value of parameter 1 :   1.000000e+05
+absorption model B, value of parameter 2 :   0.000000e+00
+
+srhrecombination
+
+type : neutral ( 1 level(s) )
+energy distribution : gauss
+Reference for defect energy : 0 ; 0 = above EV (SCAPS<2.7); 1 = above Ei; 2 = below EC
+Ekar : 0.1000 [eV]
+Nt(uniform) : 1.000000000e+20	1.000000000e+20	1.000000e+20	1.000000e+00	1.000000e+00	1.000000000e+20	1.000000000e+20	0	2	[/m^3]
+profile : homogenous
+Lkar : 1.000e+00 [m]
+Nleft : 1.000000000e+20 [/m^3]
+Nright : 1.000000000e+20 [/m^3]
+leveltype : neutral	
+sigma_n : 2.000000000e-19 [m^2]
+sigma_p : 2.000000000e-19 [m^2]
+Et : 0.600	[eV]
+
+interface properties
+
+interfacename : CsSnBr3 / next
+Intraband tunneling : 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+
+interface recombination
+
+type : neutral
+sigma_nleft : 1e-23 [m^2]
+sigma_nright : 1e-23 [m^2]
+sigma_pleft : 1e-23 [m^2]
+sigma_pright : 1e-23 [m^2]
+Tunneling to trap: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+energy distribution : gauss
+Reference for defect energy :  3 ; 3 = above highest EV; 4 = below lowest EC; 5 = above Ei left; 6 = above Ei right; 7 = above EV left (= SCAPS%<2.7 reference); 8 = above EV right; 9 = above middle of interface gap
+Et : 0.85 [eV]
+Ekar :  0.10 [eV]
+N : 1e17 [/m^2]
+
+
+layer
+
+name : rGO
+d : 4.000000000000e-08 [m]
+composition grading :	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	  0.00000	 0	 1	[-]
+v_th_n : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+v_th_p : 1.000000000e+05	1.000000000e+05	1.000e+01	1.000e+01	1.000e+01	1.000000000e+05	1.000000000e+05	0	0	[m/s]
+eps : 1.330000000e+01	1.330000000e+01	10.000000	10.000000	10.000000	1.330000000e+01	1.330000000e+01	0	0	[-]
+chi : 3.560000000e+00	3.560000000e+00	1.000000	1.000000	1.000000	3.560000000e+00	3.560000000e+00	0	0	[eV]
+Eg : 1.690000000e+00	1.690000000e+00	0.500000	1.000000	1.000000	1.690000000e+00	1.690000000e+00	0	0	[eV]
+Nc : 1.000000000e+24	1.000000000e+24	1.000000e+01	1.000000e+01	1.000000e+01	1.000000000e+24	1.000000000e+24	0	0	[/m^3]
+Nv : 1.800000000e+25	1.800000000e+25	1.000000e+01	1.000000e+01	1.000000e+01	1.800000000e+25	1.800000000e+25	0	0	[/m^3]
+mu_n : 2.600000000e-03	2.600000000e-03	1.000000e-03	1.000000e+00	1.000000e+00	2.600000000e-03	2.600000000e-03	0	0	[m^2/Vs]
+mu_p : 1.230000000e-02	1.230000000e-02	1.000000e-03	1.000000e+00	1.000000e+00	1.230000000e-02	1.230000000e-02	0	0	[m^2/Vs]
+Tunneling in layer: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+Relative hole mass :	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1.000000e+00	 1	 0	[-]
+K_rad : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^3/s]
+c_n_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+c_p_auger : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	0	[m^6/s]
+Na(uniform) : 1.000000000e+28	1.000000000e+28	1.000000e+01	1.000000e+01	1.000000e+01	1.000000000e+28	1.000000000e+28	0	2	[/m^3]
+Nd(uniform) : 0.000000000e+00	0.000000000e+00	1.000000e+01	1.000000e+01	1.000000e+01	0.000000000e+00	0.000000000e+00	0	2	[/m^3]
+absorption grading :	 1107.12	 1033.31	  250.00	  250.00	    0.00	    1.20	    1.20	 7	 0	[nm]
+absorptionmodel pure A material (y=0) : from file
+absorptionfile pure A material (y=0) : Si.abs
+absorption pure B material (y=1), model : coefficients A and B (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), A : 9.129e+06 [/(m*sqrt(eV))] (line inserted for compatibility with SCAPS until 3.3.06)
+pure B material (y=1), B : 0.000e+00 [sqrt(eV)/m] (line inserted for compatibility with SCAPS until 3.3.06)
+absorption pure B material (y=1), model : from model
+absorption model B, model : sqrt(hv-Eg) law (SCAPS traditional)
+absorption model B, value of parameter 1 :   1.000000e+05
+absorption model B, value of parameter 2 :   0.000000e+00
+
+srhrecombination
+
+type : neutral ( 1 level(s) )
+energy distribution : single
+Reference for defect energy : 0 ; 0 = above EV (SCAPS<2.7); 1 = above Ei; 2 = below EC
+Ekar : 0.1000 [eV]
+Nt(uniform) : 1.000000000e+21	1.000000000e+20	1.000000e+20	1.000000e+00	1.000000e+00	1.000000000e+21	1.000000000e+21	0	2	[/m^3]
+profile : homogenous
+Lkar : 1.000e+00 [m]
+Nleft : 1.000000000e+21 [/m^3]
+Nright : 1.000000000e+21 [/m^3]
+leveltype : neutral	
+sigma_n : 1.000000000e-19 [m^2]
+sigma_p : 1.000000000e-19 [m^2]
+Et : 0.600	[eV]
+
+front contact
+
+flatband : 0 (1: flatband contact imposed; 0: fixed Phi_m value)
+recalculate : 0 (1 = do or 0 = do not recalculate phi_m to set flatband in each batch step)
+Fi_m :   5.100000 [eV]
+Sn : 1.000e+01 [m/s]
+Sp : 1.000e+01 [m/s]
+Tunneling to contact: 0 (0: no tunneling, 1: with tunneling)
+Relative electron mass :  1.00e+00
+Relative hole mass :  1.00e+00
+
+
+working point
+
+illuminated from : left
+internal Rfront :   0.00000000
+internal Tfront :  1.0000e+00
+Series resistance : 0
+Rs [Ohm.m2] : 1.5e-5
+voltage V applied to :  1 (+1: right contact; -1: left contact)
+cell reference system :  1 (1: as a consumer (consumed power = +VJ; 0: as a generator (generated power = +VJ) )

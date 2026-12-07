@@ -2,6 +2,7 @@
 pvagent/** -text
 protocol/** -text
 reference/** -text
+tandem-reference/** -text
 evidence/** -text
 example-study.json -text
 
