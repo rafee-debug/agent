@@ -1,12 +1,15 @@
 """Run or replay HelioLoop's locked two-terminal computational screening campaign."""
 import argparse
+import io
 import importlib.metadata as md
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from urllib.parse import urlsplit
+import zipfile
 
 from filelock import FileLock
 import numpy as np
@@ -15,21 +18,22 @@ from ..journal import Journal
 from ..physics import ROOT, digest, operating_points
 from .campaign import (ENGINES, admissible, assessment, assemble, report, retrieve,
                        run, series_output, status)
-from .reference import LOCK, protocol
+from .reference import PROTOCOLS, protocol
 
 
-def manifest():
-    sources = sorted((ROOT/"pvagent").rglob("*.py")) + [LOCK, ROOT/"requirements.lock"]
-    return {"inputs": {p.relative_to(ROOT).as_posix(): digest(p) for p in sources},
+def manifest(version):
+    lock, reference_hashes = PROTOCOLS[version][:2]
+    sources = sorted((ROOT/"pvagent").rglob("*.py")) + [lock, reference_hashes, ROOT/"requirements.lock"]
+    return {"protocol_version": version, "inputs": {p.relative_to(ROOT).as_posix(): digest(p) for p in sources},
             "python": sys.version, "packages": {d.metadata["Name"]: d.version for d in md.distributions()}}
 
 
-def replay(j, p, final=False):
+def replay(j, p, version, final=False):
     head = j.verify()
     rows, calls = [], {}
     last_status = last_decision = None
     for n, _, kind, body, *_ in j.events():
-        if kind == "manifest" and body["inputs"] != manifest()["inputs"]:
+        if kind == "manifest" and (body.get("protocol_version") != version or body["inputs"] != manifest(version)["inputs"]):
             raise ValueError("Tandem implementation or protocol changed")
         if kind == "decision":
             legal = admissible(p, rows)
@@ -81,17 +85,50 @@ def replay(j, p, final=False):
                   "head":head, "tool_results":len(rows)}
 
 
+def verify_historical_v1(run_dir):
+    """Use the published verifier and its original byte-pinned dependencies."""
+    revision = "21b0c2f86e3a9ca3ea1ba5e4c1827fe20ceeeee2"
+    with tempfile.TemporaryDirectory(prefix="helioloop_v1_replay_") as tmp:
+        snapshot = subprocess.run(["git", "archive", "--format=zip", revision, "pvagent",
+                                   "protocol/tandem-v1.json", "tandem-reference", "requirements.lock"],
+                                  cwd=ROOT, capture_output=True)
+        if snapshot.returncode:
+            raise ValueError(f"Historical v1 replay requires Git and the published commit {revision}")
+        with zipfile.ZipFile(io.BytesIO(snapshot.stdout)) as archive:
+            archive.extractall(tmp)
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        return subprocess.run([sys.executable, "-B", "-m", "pvagent.two_terminal", "verify",
+                               "--run-dir", str(run_dir.resolve())], cwd=tmp, env=env).returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["run","verify"])
     parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--protocol", choices=PROTOCOLS)
     parser.add_argument("--scaps", default=os.getenv("SCAPS_EXE",""))
     parser.add_argument("--endpoint", default="http://127.0.0.1:18236/v1")
     parser.add_argument("--model", default="pv-planner")
     a = parser.parse_args()
-    p = protocol()
     if a.command == "verify" and not (a.run_dir/"journal.sqlite3").is_file():
         parser.error("Missing tandem journal")
+    version = a.protocol or "v1"
+    if a.command == "verify":
+        journal = Journal(a.run_dir)
+        try:
+            first = next(journal.events(), None)
+            if not first or first[2] != "manifest":
+                raise ValueError("Missing tandem manifest")
+            recorded = first[3].get("protocol_version")
+        finally:
+            journal.db.close()
+        version = recorded or "v1"
+        if a.protocol and a.protocol != version:
+            parser.error("Requested protocol differs from recorded campaign")
+        if recorded is None:
+            return verify_historical_v1(a.run_dir)
+    p = protocol(version)
     a.run_dir.mkdir(parents=True,exist_ok=True)
     with FileLock(a.run_dir/".run.lock", timeout=0), tempfile.TemporaryDirectory(prefix="pv2tconfig_") as tmp:
         os.environ["SOLCORE_USER_DATA"] = tmp
@@ -99,18 +136,18 @@ def main():
         j = Journal(a.run_dir)
         try:
             if a.command == "verify":
-                _, result = replay(j, p, final=True)
+                _, result = replay(j, p, version, final=True)
                 print(json.dumps(result,indent=2))
                 return 0
             if urlsplit(a.endpoint).hostname not in ("127.0.0.1","localhost","::1"):
                 parser.error("Tandem planner must use a local loopback endpoint")
-            current = manifest()
+            current = manifest(version)
             old = next(j.events(), None)
             if old and (old[2] != "manifest" or old[3] != current):
                 raise ValueError("Use a fresh directory for a different implementation or runtime")
             if not old:
                 j.log("manifest",current)
-            rows, _ = replay(j,p)
+            rows, _ = replay(j, p, version)
             machine = {"model":a.model, "endpoint":a.endpoint, "weights_and_server_sha256":
                        {name:digest(os.environ[name]) for name in ("PV_MODEL_FILE","PV_SERVER_FILE") if os.getenv(name)},
                        "scaps_sha256":digest(Path(a.scaps)), "reference_doi":p["reference_doi"]}
