@@ -32,10 +32,13 @@ On Windows x64, clone the repository from PowerShell. A live run uses Python 3.1
 ```powershell
 git clone https://github.com/rafee-debug/agent.git
 cd agent
-.\Run-Study.ps1 -RunDirectory .\runs\first
+$env:LLM_API_URL = "http://127.0.0.1:18236/v1"
+$env:LLM_API_KEY = [guid]::NewGuid().ToString("N")
+$env:LLM_MODEL_NAME = "pv-planner"
+.\Run-Study.ps1 -StartLocalPlanner -RunDirectory .\runs\first
 ```
 
-The launcher installs pinned Python packages into an isolated environment, verifies the downloaded model and inference-server archive by SHA-256, starts the model on loopback, and verifies the run before exiting. The first download includes approximately 491 MB of model weights. Use `-RuntimeDirectory` to choose a persistent cache and `-Python` to locate a Python 3.12 executable. The default inference engine is llama.cpp b12644 with Qwen2.5-0.5B-Instruct Q4_K_M. [Model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [Inference engine](https://github.com/ggml-org/llama.cpp/releases/tag/b12644)
+The example creates a session key for the bundled llama.cpp server. The launcher installs pinned Python packages, verifies the server and weights by SHA-256, starts the model on the configured loopback port, and verifies the run before exiting. The bundled planner is llama.cpp b12644 with Qwen2.5-0.5B-Instruct Q4_K_M, a model download of approximately 491 MB. Use `-RuntimeDirectory` for a persistent cache and `-Python` to locate Python 3.12. For an existing compatible server, set the three variables to its URL, key and model ID and omit `-StartLocalPlanner`. [Planner configuration](OPERATOR.md#configure-the-action-picker) · [Model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) · [Inference engine](https://github.com/ggml-org/llama.cpp/releases/tag/b12644)
 
 To check the delivered result, use the verifier. With the Python dependencies installed, verification runs offline and requires neither a model server nor SCAPS. The verifier rehashes the evidence, reparses native SCAPS exports, calculates operating points from saved curves, and replays every candidate decision.
 

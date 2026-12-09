@@ -4,10 +4,11 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import numpy as np
 
-from pvagent.agent import candidates
+from pvagent.agent import candidates, reproduction_failure, run
 from pvagent.critic import result_summary
 from pvagent.journal import Journal
 from pvagent.physics import LOCK, operating_points
@@ -25,6 +26,76 @@ def samples():
 
 
 class TestScientificGates(unittest.TestCase):
+    def test_missing_baseline_is_pending_and_blocks_screening(self):
+        material = {"tool": "materials", "args": {"formula": P["hill_formula"]}, "output": {}}
+        rows = [material, samples()[0]]
+        verdict = result_summary(rows, P)
+        missing = verdict["reproduction"]["scaps"]
+        self.assertEqual(missing, {"status": "missing", "passed": False,
+                                   "failed_metrics": {}, "absolute_errors": {}})
+        self.assertFalse(verdict["reference_validated"])
+        self.assertIsNone(reproduction_failure(verdict["reproduction"]))
+        simulations = [a for a in candidates(rows, P) if a["tool"] in ("solcore", "scaps")]
+        self.assertEqual(simulations, [{"tool": "scaps", "args": {"rs": BASE}}])
+
+    def test_one_metric_miss_stops_on_resume_without_planner_or_retry(self):
+        ref = P["published"]["voc_V"]
+        row = sim("solcore", BASE, dict(P["published"], voc_V=ref - 0.030))
+        row["output"]["curve"] = "baseline.csv"
+        with tempfile.TemporaryDirectory() as tmp:
+            journal = Journal(tmp)
+            try:
+                journal.log("tool_result", row)
+                planner = Mock()
+                with patch("pvagent.agent.run_tool") as solver:
+                    for _ in range(2):
+                        report = run(journal, P, planner, "")
+                        self.assertEqual(report["status"], "REPRODUCTION_FAILED")
+                        self.assertIn("scaps: no completed baseline run", report["message"])
+                        self.assertIn("solcore voc_V", report["message"])
+                        self.assertIn("Human review", report["message"])
+                    solver.assert_not_called()
+                planner.pick.assert_not_called()
+                journal.verify()
+            finally:
+                journal.db.close()
+        self.assertEqual(candidates([row], P), [])
+        check = report["reproduction"]["solcore"]
+        self.assertEqual(check["status"], "missed")
+        self.assertEqual(set(check["failed_metrics"]), {"voc_V"})
+        miss = check["failed_metrics"]["voc_V"]
+        self.assertAlmostEqual(miss["observed"], ref - 0.030)
+        self.assertEqual(miss["reference"], ref)
+        self.assertAlmostEqual(miss["absolute_error"], 0.030)
+        self.assertAlmostEqual(miss["excess_over_tolerance"], 0.015)
+        self.assertAlmostEqual(miss["relative_error_pct"], 100 * 0.030 / ref)
+        self.assertAlmostEqual(miss["excess_over_tolerance_pct"], 100)
+
+    def test_multiple_misses_are_attributed_to_the_right_engine(self):
+        ref = P["published"]
+        rows = [sim("scaps", BASE, dict(ref, jsc_mA_cm2=ref["jsc_mA_cm2"]-1, ff_pct=ref["ff_pct"]+2)),
+                sim("solcore", BASE, dict(ref, pce_pct=ref["pce_pct"]-0.75))]
+        verdict = result_summary(rows, P)
+        failed = verdict["reproduction"]
+        self.assertEqual(set(failed["scaps"]["failed_metrics"]), {"jsc_mA_cm2", "ff_pct"})
+        self.assertEqual(set(failed["solcore"]["failed_metrics"]), {"pce_pct"})
+        for engine, metric, excess in [("scaps", "jsc_mA_cm2", 0.45), ("scaps", "ff_pct", 0.5),
+                                       ("solcore", "pce_pct", 0.5)]:
+            self.assertAlmostEqual(failed[engine]["failed_metrics"][metric]["excess_over_tolerance"], excess)
+            self.assertIn(f"{engine} {metric}", reproduction_failure(failed))
+        self.assertFalse(verdict["reference_validated"])
+        self.assertEqual(candidates(rows, P), [])
+
+    def test_passing_baselines_have_no_diagnosis(self):
+        rows = samples()
+        rows[0]["output"]["metrics"] = dict(P["published"], ff_pct=P["published"]["ff_pct"]+1)
+        verdict = result_summary(rows, P)
+        self.assertTrue(verdict["reference_validated"])
+        for check in verdict["reproduction"].values():
+            self.assertEqual(check["status"], "passed")
+            self.assertEqual(check["failed_metrics"], {})
+        self.assertIsNone(reproduction_failure(verdict["reproduction"]))
+
     def test_materials_and_both_baselines_required(self):
         self.assertTrue(all(a["tool"] not in {"solcore","scaps"} for a in candidates([], P)))
         for missing in ([], samples()[:1], samples()[1:]):

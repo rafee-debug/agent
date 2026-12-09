@@ -35,6 +35,18 @@ python -m pvagent reference-tandem --run-dir runs/tandem-check
 python -m pvagent verify --run-dir runs/tandem-check
 ```
 
+## Configure the action picker
+
+Before starting a campaign, set these three environment variables in the process that launches HelioLoop.
+
+| Variable | Value |
+|---|---|
+| `LLM_API_URL` | OpenAI-compatible API base URL, e.g. `http://127.0.0.1:18236/v1`. A full `/chat/completions` URL is also accepted. Use HTTPS for a remote provider. The tandem runner retains its loopback requirement. |
+| `LLM_API_KEY` | Bearer credential for that server. Supply it through your environment or secret manager. The journal omits authorization headers. |
+| `LLM_MODEL_NAME` | Exact model ID or served alias that supports strict JSON Schema output. |
+
+The runner sends one authenticated chat-completion request with a single allowed answer, `ready`, before scheduling research actions. A missing setting, connection or authentication error, or invalid probe response fails startup. Live decisions use the same one-field enum, temperature 0 and seed 73. For the bundled server, pass `-StartLocalPlanner` to the PowerShell launcher and set the URL to `http://127.0.0.1:<port>/v1`. The launcher configures its alias and key from the same environment. Verification and standalone retrieval run without planner configuration.
+
 ## Direct a prospective study
 
 For single-junction candidates, copy `example-study.json` into a new study directory with its model files. It illustrates the same published family with an alternative resistance of 1.54 Ω·cm². The included catalog is an interface example with known provenance. A new study can compare multiple physically parameterized compositions and resistance choices.
@@ -51,6 +63,8 @@ $studyHash = (Get-FileHash .\example-study.json -Algorithm SHA256).Hash
 ```
 
 The run archives the catalog and decks in its `inputs` directory. The two model families must describe the same design. The software checks identifiers, hashes, temperature, spectrum, power, numerical ranges and output agreement. The operator is responsible for physically matching the parameterizations, judging the representative baseline, and checking model-form uncertainty. An arbitrary deck paired with unrelated fit parameters can be scientifically meaningless despite plausible units.
+
+In a single-junction report, `reproduction` lists Solcore and SCAPS separately. A `missing` engine has no completed baseline result. A `missed` engine has a result outside tolerance. Its failed metrics include the observed and published values, absolute error, error as a percentage of the published value, and excess over the locked tolerance in native units and as a percentage of that tolerance. FF and PCE differences use percentage points. A completed miss stops the campaign with `REPRODUCTION_FAILED`, including on resume. Review the reference, inputs and journal before starting a corrected study.
 
 ## Use the tools and audit trail directly
 

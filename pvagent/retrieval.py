@@ -131,8 +131,19 @@ def web_search(http, query):
     r = http("POST", "https://mcp.exa.ai/mcp", json=payload,
              headers={"Accept": "application/json, text/event-stream"})
     if "text/event-stream" in r.headers.get("Content-Type", ""):
-        messages = [json.loads(s[5:].strip()) for s in r.text.splitlines() if s.startswith("data:")]
-        data = next(m for m in messages if m.get("id") == 1)
+        # SSE uses UTF-8 and CR/LF delimiters. Other Unicode line separators
+        # can appear inside a JSON string in the search results.
+        stream = r.content.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+        data = None
+        for event in stream.split("\n\n"):
+            lines = [s[5:].removeprefix(" ") for s in event.split("\n") if s.startswith("data:")]
+            if lines:
+                message = json.loads("\n".join(lines))
+                if isinstance(message, dict) and message.get("id") == payload["id"]:
+                    data = message
+                    break
+        if data is None:
+            raise ValueError("Exa returned no matching JSON-RPC response")
     else:
         data = r.json()
     if "error" in data or data["result"].get("isError"):
