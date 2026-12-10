@@ -9,10 +9,10 @@ from scipy.sparse.linalg import spsolve
 from .engine import Device, Q
 
 
-def sweep(device, biases, light=1.0):
+def sweep(device, biases, light=1.0, initial=None):
     """Sweep INTERNAL right-contact biases. Returns external voltage, J, and states."""
     points, states = [], []
-    previous = None
+    previous = initial
     for voltage in biases:
         previous = device.solve(float(voltage), light, previous)
         points.append(device.terminal(previous))
@@ -138,7 +138,7 @@ class LinearResponse:
         return current + 1j * omega * self.device.flux_factor[-1] * (dy[-3] - dy[-6])
 
     def admittance(self, frequency):
-        """Terminal Y in S/cm². C=Im(Y)/(2*pi*f), includes displacement current."""
+        """Terminal Y in S/cmÃ‚Â². C=Im(Y)/(2*pi*f), includes displacement current."""
         if not np.isfinite(frequency) or frequency < 0:
             raise ValueError("Frequency must be finite and nonnegative")
         internal = (

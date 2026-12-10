@@ -20,7 +20,7 @@ def uniform(block, key):
     return number(block, key)
 
 
-def section_list(path):
+def section_list(path, extra_sections=()):
     text = Path(path).read_text("latin1")
     if ">> begin of " in text.lower():
         raise ValueError("Export a separate SCAPS problem definition (.def)")
@@ -38,7 +38,7 @@ def section_list(path):
         if not line or line.startswith((">", "/", "#")):
             continue
         if ":" not in line:
-            if line not in allowed:
+            if line not in allowed and line not in extra_sections:
                 raise ValueError(f"Unsupported SCAPS section {line}")
             sections.append((line, {}))
             continue
@@ -58,7 +58,11 @@ def section_list(path):
 
 def read_scaps_electrical(path, temperature=300.0):
     """Read layer, contact, resistance and discrete trap inputs. Import optics separately."""
-    sections = section_list(path)
+    return electrical_project(section_list(path), Path(path).stem, temperature)
+
+
+def electrical_project(sections, name, temperature, bias_contact=1):
+    """Map uniform electrical fields. The caller supplies optics and the terminal convention."""
     layers = []
     traps = []
     contacts = {}
@@ -148,7 +152,7 @@ def read_scaps_electrical(path, temperature=300.0):
     ):
         raise ValueError("Incomplete SCAPS device definition")
     if (
-        number(settings, "voltage V applied to") != 1
+        number(settings, "voltage V applied to") != bias_contact
         or number(settings, "cell reference system") != 1
     ):
         raise ValueError(
@@ -167,7 +171,7 @@ def read_scaps_electrical(path, temperature=300.0):
         else 0.0
     )
     return Project(
-        Path(path).stem,
+        name,
         tuple(replace(l, traps=tuple(t)) for l, t in zip(layers, traps)),
         temperature=temperature,
         spectrum=(),

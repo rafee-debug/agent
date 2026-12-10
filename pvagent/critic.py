@@ -37,11 +37,11 @@ def result_summary(results, protocol):
     target = protocol["target"]["value"]
     cases = {}
     for result in results:
-        if result["tool"] in ("solcore", "scaps"):
+        if result["tool"] in ("solcore", "helioloop_device"):
             key = result["args"].get("case", result["args"]["rs"])
             cases.setdefault(key, {})[result["tool"]] = result["output"]["metrics"]
     base = cases.get(baseline, {})
-    reproduction = {engine: baseline_check(base.get(engine), protocol) for engine in ("solcore", "scaps")}
+    reproduction = {engine: baseline_check(base.get(engine), protocol) for engine in ("solcore", "helioloop_device")}
     validated = all(x["passed"] for x in reproduction.values())
     passed = []
     checks = {}
@@ -49,7 +49,7 @@ def result_summary(results, protocol):
         targets = {k: math.isfinite(m["pce_pct"]) and m["pce_pct"] >= target for k, m in pair.items()}
         check = {"at_or_above_target": targets}
         if len(pair) == 2:
-            check["agreement"] = difference(pair["solcore"], pair["scaps"], protocol)
+            check["agreement"] = difference(pair["solcore"], pair["helioloop_device"], protocol)
             if rs != baseline and validated and all(targets.values()) and check["agreement"]["passed"]:
                 passed.append(rs)
         checks[str(rs)] = check

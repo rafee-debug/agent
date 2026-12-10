@@ -6,7 +6,8 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from .critic import result_summary
-from .physics import check_inputs, scaps_run, solcore_run
+from .physics import check_inputs, solcore_run
+from .device_simulator.published import device_run
 from .retrieval import citations, literature, materials, references, web_search
 from .tandem import ideal_tandem
 from .studies import catalog_actions
@@ -59,15 +60,17 @@ def candidates(results, protocol):
     ]
     evidence = {r["tool"] for r in results}
     if "materials" in evidence:
-        options += [call("solcore", rs=baseline), call("scaps", rs=baseline)]
+        options.append(call("solcore", rs=baseline))
+        if mode["reproduction"]["solcore"]["passed"]:
+            options.append(call("helioloop_device", rs=baseline))
     if mode["reference_validated"]:
         options.append(call("tandem_reference"))
         sol = {r["args"]["rs"]: r["output"]["metrics"] for r in results if r["tool"] == "solcore"}
-        secondary = {r["args"]["rs"] for r in results if r["tool"] == "scaps"}
+        secondary = {r["args"]["rs"] for r in results if r["tool"] == "helioloop_device"}
         target = protocol["target"]["value"]
         pending = [rs for rs, m in sol.items() if m["pce_pct"] >= target and rs not in secondary]
         if pending:
-            return [call("scaps", rs=rs) for rs in pending]
+            return [call("helioloop_device", rs=rs) for rs in pending]
         # At maximum power, d(Pmax)/dRs = -Jmpp^2. Use it to propose a
         # resistance change from the latest Solcore observation below target.
         last_rs = next(reversed(sol))
@@ -115,14 +118,14 @@ def decide(journal, options, results, protocol, planner):
     return action
 
 
-def run_tool(journal, action, protocol, scaps_exe):
+def run_tool(journal, action, protocol):
     check_inputs()
     tool, args = action["tool"], action["args"]
     index = journal.log("tool_call", action)
     folder = journal.root / "calls" / f"{index:04}-{tool}"
     folder.mkdir(parents=True)
     try:
-        if tool in {"solcore", "scaps", "tandem_reference"}:
+        if tool in {"solcore", "helioloop_device", "tandem_reference"}:
             with (folder/"solver.log").open("w", encoding="utf-8") as out, \
                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
                 if tool == "tandem_reference":
@@ -132,8 +135,7 @@ def run_tool(journal, action, protocol, scaps_exe):
                     output = solcore_run(args["rs"], protocol, folder, case.get("two_diode_SI"))
                 else:
                     case = protocol.get("catalog", {}).get(args.get("case"), {})
-                    deck = {"deck_path": case["staged_deck"]} if case else {}
-                    output = scaps_run(args["rs"], protocol, folder, scaps_exe, **deck)
+                    output = device_run(args["rs"], protocol, folder, case)
             output["curve"] = (folder/"curve.csv").relative_to(journal.root).as_posix()
         elif tool == "literature":
             output = literature(journal.http, **args)
@@ -161,7 +163,7 @@ class State(TypedDict, total=False):
     message: str
 
 
-def run(journal, protocol, planner, scaps_exe):
+def run(journal, protocol, planner):
     results = [payload for _, _, kind, payload, *_ in journal.events() if kind == "tool_result"]
     # Skip unavailable tools for this invocation. Completed baseline misses
     # remain terminal on resume because select reads the journaled measurements.
@@ -191,12 +193,12 @@ def run(journal, protocol, planner, scaps_exe):
             raise ValueError("Inadmissible tool arguments")
         print(f"{action['tool']} {action['args']}", flush=True)
         try:
-            results.append(run_tool(journal, action, protocol, scaps_exe))
+            results.append(run_tool(journal, action, protocol))
         except Exception as exc:
             failed.add(key(action))
             print(f"Tool error: {exc}", flush=True)
         else:
-            if action["tool"] in {"solcore", "scaps"}:
+            if action["tool"] in {"solcore", "helioloop_device"}:
                 verdict = result_summary(results, protocol)
                 journal.log("critic", {"call": results[-1]["call"], **verdict})
                 print(f"  Efficiency {results[-1]['output']['metrics']['pce_pct']:.4f}%", flush=True)
@@ -213,7 +215,7 @@ def run(journal, protocol, planner, scaps_exe):
               "scope": protocol["scope"], **result_summary(results, protocol)}
     report["measurements"] = [
         {"engine": r["tool"], **r["args"], **r["output"]["metrics"], "curve": r["output"]["curve"]}
-        for r in results if r["tool"] in {"solcore", "scaps"}]
+        for r in results if r["tool"] in {"solcore", "helioloop_device"}]
     journal.log("run_status", report)
     (journal.root/"result.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
