@@ -67,6 +67,20 @@ The run archives the catalog and decks in its `inputs` directory. The two model 
 
 In a single-junction report, `reproduction` lists Solcore and `helioloop_device` separately for new runs. A `missing` engine has no completed baseline result. A `missed` engine has a result outside tolerance. Its failed metrics include the observed and published values, absolute error, error as a percentage of the published value, and excess over the locked tolerance in native units and as a percentage of that tolerance. FF and PCE differences use percentage points. A completed miss stops the campaign with `REPRODUCTION_FAILED`, including on resume. Review the reference, inputs and journal before starting a corrected study.
 
+## Local dashboard
+
+From the checkout, use the same Python 3.12 environment as the campaign.
+
+```powershell
+python dashboard.py
+```
+
+Open [the local dashboard](http://127.0.0.1:8765). Use the run selector to view saved verdicts, engine labels, diagnostics, accepted designs and the last journal entry. It reads `evidence/` and `runs/` and links to the research write-up.
+
+Set the DOI, absolute tolerances, efficiency target and action-picker settings. **Save settings** writes the protocol draft to `runs/.dashboard/next-protocol.json`. Planner settings last for the dashboard process. The API key is passed to the runner through its environment. **Save and start run** starts a new single-junction run against the configured endpoint. The runner locks a copy of the submitted protocol in its own journal before making any decisions. Use **View / refresh** to see new entries.
+
+The DOI field controls the literature lookup for the bundled reference. The published deck, operating conditions and reference measurements stay tied to the frozen device. To model a different device, use a separately preregistered catalog.
+
 ## Use the tools and audit trail directly
 
 From the activated environment, query any of the four retrieval routes. Keep standalone lookups in their own run directories. A public Semantic Scholar keyword query can receive HTTP 429. An authenticated `S2_API_KEY` can increase the available rate limit. The DOI lookup succeeded during implementation. arXiv's Atom endpoint timed out in the delivered run, and the agent retrieved four real results from arXiv's search site. Both attempts are preserved.

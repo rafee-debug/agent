@@ -16,6 +16,7 @@ from .agent import candidates, run, run_tool
 from .critic import result_summary
 from .planner import Planner
 from .journal import Journal, verify_historical
+from .next_protocol import load_next_protocol
 from .physics import LOCK, ROOT, check_inputs, digest, operating_points
 from .studies import load_study
 
@@ -82,6 +83,7 @@ def main():
         if name == "run":
             p.add_argument("--study", type=Path, help="Optional preregistered candidate catalog JSON")
             p.add_argument("--study-sha256", help="Hash of the frozen catalog including source deck hashes")
+            p.add_argument("--next-protocol", type=Path, help="Settings for a fresh bundled-device run")
         if name == "lookup":
             p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web", "citations", "references"])
             p.add_argument("query")
@@ -101,6 +103,7 @@ def main():
             journal.db.close()
         if first and first[2] == "manifest":
             historical = {
+                "ea9e0d042b016558cacae0e292628bf119764de8bc36b46d39a99ddf378c1d3b": "d197fc493968705d29244405b297368726416938",
                 "0f6900014c06285beccbcb41b57d6178d2bba6fe5925cf4bf62a66600eb16358": "207cf564d37ae6ad3fae58dabca4ad858a4ac525",
                 "0ff50830d176e48cca7f181c6dbdfd76bb9444f09387a5203df10d131efba257":
                     "a32a3f9f71cd460eb10bdba863191c035471718a",
@@ -115,6 +118,8 @@ def main():
         j = Journal(args.run_dir)
         try:
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
+            if args.command in {"run", "verify"}:
+                protocol = load_next_protocol(j, protocol, getattr(args, "next_protocol", None))
             if args.command == "verify":
                 report = verify(j, protocol)
             else:
@@ -157,6 +162,7 @@ def main():
                     j.log("campaign", {"model": planner.model,"endpoint": planner.endpoint,
                                       "secondary_engine": "helioloop_device", "protocol_hash": digest(LOCK),
                                       "study_sha256": protocol.get("study_sha256"),
+                                      "next_protocol_sha256": protocol.get("next_protocol_sha256"),
                                       "local_model_sha256": {k: digest(os.environ[k]) for k in
                                           ("PV_MODEL_FILE", "PV_SERVER_FILE") if os.getenv(k)}})
                     with tempfile.TemporaryDirectory(prefix="pvconfig_") as tmp:
