@@ -1,0 +1,17 @@
+{
+  "deck_sha256": "d481491d1b2727c3f1b83ab8cf04d8f2be2519478bc9d816c22035c1eebfbdec",
+  "scripts": {
+    "iv": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction light\naction generationfile input.gen\naction generationfromfile.attenuation 100\naction iv.doiv\naction iv.startV 0\naction iv.stopV 1.1\naction iv.points 40\naction iv.continueafterVoc\ncalculate singleshot\nsave results.iv case.iv\n",
+    "cv": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction light\naction generationfile input.gen\naction generationfromfile.attenuation 100\naction cv.docv\naction cv.startV -0.2\naction cv.stopV 0.4\naction cv.points 7\ncalculate singleshot\nsave results.cv case.cv\n",
+    "cf": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction light\naction generationfile input.gen\naction generationfromfile.attenuation 100\naction cf.docf\naction cf.startf 1000\naction cf.stopf 1000000\naction cf.points.per.decade 2\ncalculate singleshot\nsave results.cf case.cf\n",
+    "profile": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction light\naction generationfile input.gen\naction generationfromfile.attenuation 100\ncalculate short_circuit_only\nsave results.eb case.eb\nsave results.genrec case.gr\n"
+  },
+  "exit": 6,
+  "export_sha256": {
+    "case.cf": "a7abdea5401a3bcad6252fda0c28bf36e7856b65dc767c434f8dac367f410dd7",
+    "case.cv": "c7b06f064bd15720c764cbb6cf72638584fec456869c2e46261491bb402cfa24",
+    "case.eb": "90b4c61124fe30b99dc17015ab6f700da2113a47e91261f1231ea9ce098ad8cd",
+    "case.gr": "adc3fa106b60bf1cb9da19c8855b4bc4c54bd20d08aeb57c92ed3ad21836d983",
+    "case.iv": "fe6ba306c7163b8cff0502796d0d014dfe33801fb6d364c84ff731c159f3dec0"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "status": "REPRODUCTION_FAILED",
+  "message": "helioloop_device voc_V: absolute error 0.306431 V (44.0224% of reference), exceeds tolerance 0.015 V by 0.291431 V (1942.88% above limit). helioloop_device jsc_mA_cm2: absolute error 1.1493 mA/cm2 (5.07105% of reference), exceeds tolerance 0.55 mA/cm2 by 0.599298 mA/cm2 (108.963% above limit). helioloop_device ff_pct: absolute error 5.52539 pp (9.30195% of reference), exceeds tolerance 1.5 pp by 4.02539 pp (268.359% above limit). helioloop_device pce_pct: absolute error 6.12883 pp (65.4028% of reference), exceeds tolerance 0.25 pp by 5.87883 pp (2351.53% above limit). Human review is required before screening.",
+  "scope": "The published equimolar device and its terminal-loss variants. No claims about experimental performance, material stability, novel chemistry or fabricated contacts.",
+  "reproduction": {
+    "solcore": {
+      "absolute_errors": {
+        "voc_V": 0.0001610650529891844,
+        "jsc_mA_cm2": 0.016757131006844617,
+        "ff_pct": 0.0014915769973242732,
+        "pce_pct": 0.004955666745230403
+      },
+      "passed": true,
+      "status": "passed",
+      "failed_metrics": {}
+    },
+    "helioloop_device": {
+      "absolute_errors": {
+        "voc_V": 0.3064312607931736,
+        "jsc_mA_cm2": 1.1492977186013924,
+        "ff_pct": 5.525387622136492,
+        "pce_pct": 6.12882959316101
+      },
+      "passed": false,
+      "status": "missed",
+      "failed_metrics": {
+        "voc_V": {
+          "observed": 1.0025122607931736,
+          "reference": 0.696081,
+          "tolerance": 0.015,
+          "absolute_error": 0.3064312607931736,
+          "excess_over_tolerance": 0.2914312607931736,
+          "relative_error_pct": 44.02235670750583,
+          "excess_over_tolerance_pct": 1942.875071954491
+        },
+        "jsc_mA_cm2": {
+          "observed": 23.813206108601392,
+          "reference": 22.66390839,
+          "tolerance": 0.55,
+          "absolute_error": 1.1492977186013924,
+          "excess_over_tolerance": 0.5992977186013924,
+          "relative_error_pct": 5.0710482006205835,
+          "excess_over_tolerance_pct": 108.9632215638895
+        },
+        "ff_pct": {
+          "observed": 64.9256876221365,
+          "reference": 59.4003,
+          "tolerance": 1.5,
+          "absolute_error": 5.525387622136492,
+          "excess_over_tolerance": 4.025387622136492,
+          "relative_error_pct": 9.30195238430865,
+          "excess_over_tolerance_pct": 268.35917480909944
+        },
+        "pce_pct": {
+          "observed": 15.49972959316101,
+          "reference": 9.3709,
+          "tolerance": 0.25,
+          "absolute_error": 6.12882959316101,
+          "excess_over_tolerance": 5.87882959316101,
+          "relative_error_pct": 65.40278514508755,
+          "excess_over_tolerance_pct": 2351.5318372644037
+        }
+      }
+    }
+  },
+  "reference_validated": false,
+  "checks": {
+    "3.67": {
+      "at_or_above_target": {
+        "solcore": false,
+        "helioloop_device": true
+      },
+      "agreement": {
+        "absolute_errors": {
+          "voc_V": 0.30627019574018444,
+          "jsc_mA_cm2": 1.166054849608237,
+          "ff_pct": 5.526879199133816,
+          "pce_pct": 6.13378525990624
+        },
+        "passed": false
+      }
+    }
+  },
+  "accepted_designs": [],
+  "target_pct": 10.0,
+  "measurements": [
+    {
+      "engine": "solcore",
+      "rs": 3.67,
+      "voc_V": 0.6962420650529891,
+      "jsc_mA_cm2": 22.647151258993155,
+      "ff_pct": 59.39880842300268,
+      "pce_pct": 9.36594433325477,
+      "vmpp_V": 0.523,
+      "jmpp_mA_cm2": 17.908115359951758,
+      "curve": "calls/0036-solcore/curve.csv"
+    },
+    {
+      "engine": "helioloop_device",
+      "rs": 3.67,
+      "voc_V": 1.0025122607931736,
+      "jsc_mA_cm2": 23.813206108601392,
+      "ff_pct": 64.9256876221365,
+      "pce_pct": 15.49972959316101,
+      "vmpp_V": 0.8315966357203627,
+      "jmpp_mA_cm2": 18.6385188772854,
+      "curve": "calls/0042-helioloop_device/curve.csv"
+    }
+  ]
+}

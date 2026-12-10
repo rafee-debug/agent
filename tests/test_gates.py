@@ -22,7 +22,7 @@ def sim(tool, rs, metrics, **kw):
 
 
 def samples():
-    return [sim(k, BASE, P["published"]) for k in ("solcore", "scaps")]
+    return [sim(k, BASE, P["published"]) for k in ("solcore", "helioloop_device")]
 
 
 class TestScientificGates(unittest.TestCase):
@@ -30,13 +30,13 @@ class TestScientificGates(unittest.TestCase):
         material = {"tool": "materials", "args": {"formula": P["hill_formula"]}, "output": {}}
         rows = [material, samples()[0]]
         verdict = result_summary(rows, P)
-        missing = verdict["reproduction"]["scaps"]
+        missing = verdict["reproduction"]["helioloop_device"]
         self.assertEqual(missing, {"status": "missing", "passed": False,
                                    "failed_metrics": {}, "absolute_errors": {}})
         self.assertFalse(verdict["reference_validated"])
         self.assertIsNone(reproduction_failure(verdict["reproduction"]))
-        simulations = [a for a in candidates(rows, P) if a["tool"] in ("solcore", "scaps")]
-        self.assertEqual(simulations, [{"tool": "scaps", "args": {"rs": BASE}}])
+        simulations = [a for a in candidates(rows, P) if a["tool"] in ("solcore", "helioloop_device")]
+        self.assertEqual(simulations, [{"tool": "helioloop_device", "args": {"rs": BASE}}])
 
     def test_one_metric_miss_stops_on_resume_without_planner_or_retry(self):
         ref = P["published"]["voc_V"]
@@ -49,9 +49,9 @@ class TestScientificGates(unittest.TestCase):
                 planner = Mock()
                 with patch("pvagent.agent.run_tool") as solver:
                     for _ in range(2):
-                        report = run(journal, P, planner, "")
+                        report = run(journal, P, planner)
                         self.assertEqual(report["status"], "REPRODUCTION_FAILED")
-                        self.assertIn("scaps: no completed baseline run", report["message"])
+                        self.assertIn("helioloop_device: no completed baseline run", report["message"])
                         self.assertIn("solcore voc_V", report["message"])
                         self.assertIn("Human review", report["message"])
                     solver.assert_not_called()
@@ -73,13 +73,13 @@ class TestScientificGates(unittest.TestCase):
 
     def test_multiple_misses_are_attributed_to_the_right_engine(self):
         ref = P["published"]
-        rows = [sim("scaps", BASE, dict(ref, jsc_mA_cm2=ref["jsc_mA_cm2"]-1, ff_pct=ref["ff_pct"]+2)),
+        rows = [sim("helioloop_device", BASE, dict(ref, jsc_mA_cm2=ref["jsc_mA_cm2"]-1, ff_pct=ref["ff_pct"]+2)),
                 sim("solcore", BASE, dict(ref, pce_pct=ref["pce_pct"]-0.75))]
         verdict = result_summary(rows, P)
         failed = verdict["reproduction"]
-        self.assertEqual(set(failed["scaps"]["failed_metrics"]), {"jsc_mA_cm2", "ff_pct"})
+        self.assertEqual(set(failed["helioloop_device"]["failed_metrics"]), {"jsc_mA_cm2", "ff_pct"})
         self.assertEqual(set(failed["solcore"]["failed_metrics"]), {"pce_pct"})
-        for engine, metric, excess in [("scaps", "jsc_mA_cm2", 0.45), ("scaps", "ff_pct", 0.5),
+        for engine, metric, excess in [("helioloop_device", "jsc_mA_cm2", 0.45), ("helioloop_device", "ff_pct", 0.5),
                                        ("solcore", "pce_pct", 0.5)]:
             self.assertAlmostEqual(failed[engine]["failed_metrics"][metric]["excess_over_tolerance"], excess)
             self.assertIn(f"{engine} {metric}", reproduction_failure(failed))
@@ -97,23 +97,23 @@ class TestScientificGates(unittest.TestCase):
         self.assertIsNone(reproduction_failure(verdict["reproduction"]))
 
     def test_materials_and_both_baselines_required(self):
-        self.assertTrue(all(a["tool"] not in {"solcore","scaps"} for a in candidates([], P)))
+        self.assertTrue(all(a["tool"] not in {"solcore","helioloop_device"} for a in candidates([], P)))
         for missing in ([], samples()[:1], samples()[1:]):
             self.assertTrue(all(a["args"].get("rs", BASE) == BASE for a in candidates(missing, P)))
 
     def test_same_design_and_both_engines_required(self):
         m = dict(P["published"], pce_pct=10.0)
         sol = sim("solcore", 1.54, m)
-        for other in ([], [sim("scaps", 1.55, m)], [sim("scaps", 1.54, dict(m, pce_pct=9.999999))],
-                      [sim("scaps", 1.54, dict(m, voc_V=m["voc_V"]+0.020))]):
+        for other in ([], [sim("helioloop_device", 1.55, m)], [sim("helioloop_device", 1.54, dict(m, pce_pct=9.999999))],
+                      [sim("helioloop_device", 1.54, dict(m, voc_V=m["voc_V"]+0.020))]):
             self.assertEqual(result_summary(samples()+[sol]+other, P)["accepted_designs"], [])
-        self.assertEqual(result_summary(samples()+[sol,sim("scaps",1.54,m)], P)["accepted_designs"], [1.54])
+        self.assertEqual(result_summary(samples()+[sol,sim("helioloop_device",1.54,m)], P)["accepted_designs"], [1.54])
 
     def test_nan_and_bad_reference_fail(self):
         m = dict(P["published"], pce_pct=10.1)
-        bad = [sim("scaps", BASE, dict(P["published"], ff_pct=math.nan)), samples()[0]]
+        bad = [sim("helioloop_device", BASE, dict(P["published"], ff_pct=math.nan)), samples()[0]]
         self.assertFalse(result_summary(bad, P)["reference_validated"])
-        self.assertEqual(result_summary(bad+[sim(k,1.5,m) for k in ("solcore","scaps")], P)["accepted_designs"], [])
+        self.assertEqual(result_summary(bad+[sim(k,1.5,m) for k in ("solcore","helioloop_device")], P)["accepted_designs"], [])
 
     def test_catalog_with_distinct_composition(self):
         reference = {"composition":"known", "hill_formula":"CsI3Pb", "rs_ohm_cm2":BASE}
@@ -123,7 +123,7 @@ class TestScientificGates(unittest.TestCase):
         def candidate_calls(rows):
             return [a for a in candidates(rows,p) if a["args"].get("case")=="variant"]
         self.assertFalse(candidate_calls(seen))
-        seen += [sim(k,BASE,P["published"],case="known") for k in ("scaps","solcore")]
+        seen += [sim(k,BASE,P["published"],case="known") for k in ("helioloop_device","solcore")]
         self.assertFalse(candidate_calls(seen))
         self.assertIn({"tool":"materials","args":{"formula":"CsI3Sn"}},candidates(seen,p))
         seen.append({"tool":"materials","args":{"formula":"CsI3Sn"},"output":{"total":0}})

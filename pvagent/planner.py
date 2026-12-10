@@ -5,6 +5,14 @@ import os
 from urllib.parse import urlsplit
 
 
+def api_endpoint(url_text):
+    url = urlsplit(url_text)
+    if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+            or url.query or url.fragment):
+        raise ValueError("LLM_API_URL must be an HTTP(S) API URL without credentials, query or fragment")
+    return url_text.rstrip("/").removesuffix("/chat/completions")
+
+
 @dataclass(frozen=True)
 class Planner:
     endpoint: str
@@ -12,18 +20,15 @@ class Planner:
     api_key: str = field(repr=False)
 
     @classmethod
-    def from_env(cls):
+    def from_env(cls, config=None):
         names = ("LLM_API_URL", "LLM_MODEL_NAME", "LLM_API_KEY")
-        values = [os.getenv(name, "").strip() for name in names]
+        settings = os.environ if config is None else config
+        values = [settings.get(name, "").strip() for name in names]
         missing = [name for name, value in zip(names, values) if not value]
         if missing:
             raise ValueError("Missing required planner configuration: " + ", ".join(missing))
         endpoint, model, api_key = values
-        url = urlsplit(endpoint)
-        if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
-                or url.query or url.fragment):
-            raise ValueError("LLM_API_URL must be an HTTP(S) API URL without credentials, query or fragment")
-        return cls(endpoint.rstrip("/").removesuffix("/chat/completions"), model, api_key)
+        return cls(api_endpoint(endpoint), model, api_key)
 
     def pick(self, journal, choices, messages):
         schema = {"type": "object", "properties": {"action": {"type": "string", "enum": list(choices)}},

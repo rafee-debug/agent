@@ -96,6 +96,8 @@ def verify_historical(run_dir, version, revision):
              "reference" if version == "single" else "tandem-reference"]
     if version == "v1b":
         paths.append("tandem-reference-v1b")
+    if revision == "d197fc493968705d29244405b297368726416938":
+        paths.append("device_simulator/helioloop_device")
     with tempfile.TemporaryDirectory(prefix="helioloop_replay_") as tmp:
         snapshot = subprocess.run(["git", "archive", "--format=zip", revision, *paths],
                                   cwd=ROOT, capture_output=True)

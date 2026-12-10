@@ -35,6 +35,8 @@ def load_study(journal, path=None, expected=None):
     cases, evidence = {}, []
     saved.parent.mkdir(exist_ok=True)
     for case in spec["cases"]:
+        if "staged_project" in case:
+            raise ValueError("staged_project is reserved for a verified native project")
         name = case["id"]
         if name in cases or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,55}", name):
             raise ValueError("Invalid or repeated design identifier")
@@ -65,6 +67,20 @@ def load_study(journal, path=None, expected=None):
             raise ValueError("Archived input deck changed")
         cases[name] = {**case, "staged_deck": str(dest)}
         evidence.append(dest)
+        if "device_project" in case:
+            project_hash = case["device_project_sha256"]
+            if not re.fullmatch(r"[a-f0-9]{64}", project_hash) or type(case.get("device_bias_sign")) is not int or case["device_bias_sign"] not in (-1, 1):
+                raise ValueError("Supply a device project digest and terminal bias sign")
+            archived = saved.parent / (project_hash + ".json")
+            project = (original.parent / case["device_project"]).resolve() if path else archived
+            if not project.is_relative_to(original.parent) or digest(project) != project_hash:
+                raise ValueError("Invalid native project path or hash")
+            if not archived.exists():
+                archived.write_bytes(project.read_bytes())
+            if digest(archived) != project_hash:
+                raise ValueError("Archived device project changed")
+            cases[name]["staged_project"] = str(archived)
+            evidence.append(archived)
     reference = cases[spec["reference_id"]]
     metrics = spec["published"]
     if set(metrics) != set(protocol["absolute_tolerances"]) or not all(
@@ -98,9 +114,10 @@ def catalog_actions(results, protocol, verdict):
         args = {"case": name, "rs": case["rs_ohm_cm2"]}
         menu.append(call("solcore", **args))
         sim = next((r for r in results if r["tool"] == "solcore" and r["args"] == args), None)
-        cross = call("scaps", **args)
+        cross = call("helioloop_device", **args)
         if name == reference:
-            menu.append(cross)
+            if verdict["reproduction"]["solcore"]["passed"]:
+                menu.append(cross)
         elif sim and sim["output"]["metrics"]["pce_pct"] >= verdict["target_pct"] and key(cross) not in done:
             return [cross]
     return list({key(a): a for a in menu if key(a) not in done}.values())

@@ -1,0 +1,25 @@
+{
+  "native_points": 40,
+  "terminal_curve_rmse_A_cm2": 0.9538318675983979,
+  "terminal_curve_max_abs_A_cm2": 4.010502559437384,
+  "max_current_spread_A_cm2": 3.718466643931606e-06,
+  "Ec_eV_rms": 0.0006958057484500632,
+  "Efn_eV_rms": 0.0,
+  "Efp_eV_rms": 0.0,
+  "Ev_eV_rms": 0.0006958057484500423,
+  "n_cm3_rms_log10": 0.06309031101177966,
+  "p_cm3_rms_log10": 0.056163650911855045,
+  "generation_cm3_s_relative_integrated_L1": null,
+  "recombination_cm3_s_relative_integrated_L1": null,
+  "Cf_max_abs_nF_cm2": 31.810435365859465,
+  "Cv_max_abs_nF_cm2": 47.31903222767432,
+  "C_100kHz_nF_cm2": [
+    31.810435622962366,
+    2.60762162e-07
+  ],
+  "eqe_650nm": 0.7106937245471997,
+  "reflected_C_100kHz_nF_cm2": 31.9349174,
+  "reflected_Cf_max_abs_nF_cm2": 0.12448177703763363,
+  "reflected_Cv_max_abs_nF_cm2": 0.24554431799467835,
+  "EQE_max_abs_fraction": 0.0003433754528003874
+}

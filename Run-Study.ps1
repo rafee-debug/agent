@@ -68,7 +68,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Evidence verification failed" }
         return
     }
-    if (!$ScapsExe) {
+    if ($Tandem -and !$ScapsExe) {
         $choices = @(
             (Join-Path $env:USERPROFILE "Downloads/SCRAPS 3312/scaps3312.exe"),
             (Join-Path ${env:ProgramFiles(x86)} "Scaps3312/scaps3312.exe"),
@@ -76,7 +76,7 @@ try {
         )
         $ScapsExe = $choices | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     }
-    if (!$ScapsExe -or !(Test-Path -LiteralPath $ScapsExe)) { throw "Provide -ScapsExe with the installed SCAPS 3.3.12 executable path" }
+    if ($Tandem -and (!$ScapsExe -or !(Test-Path -LiteralPath $ScapsExe))) { throw "Provide -ScapsExe with the installed SCAPS 3.3.12 executable path" }
     if ($StartLocalPlanner) {
         $url = [uri]$env:LLM_API_URL
         if ($url.Scheme -ne "http" -or $url.Host -ne "127.0.0.1" -or $url.AbsolutePath.TrimEnd("/") -notin @("/v1", "/v1/chat/completions")) {
@@ -112,11 +112,12 @@ try {
         $env:PV_MODEL_FILE = $weights
         $env:PV_SERVER_FILE = $serverExe
     }
-    $runArgs = @("-m", $module, "run", "--run-dir", $RunDirectory, "--scaps", $ScapsExe)
+    $runArgs = @("-m", $module, "run", "--run-dir", $RunDirectory)
+    if ($Tandem) { $runArgs += @("--scaps", $ScapsExe) }
     if ($Study) { $runArgs += @("--study", $Study, "--study-sha256", $StudyHash) }
     & $venv @runArgs @protocolArgs
     $campaignExit = $LASTEXITCODE
-    if ($campaignExit -ne 0 -and !($Tandem -and $campaignExit -eq 2)) { throw "Research run incomplete. Inspect $RunDirectory/result.json and the journal." }
+    if ($campaignExit -ne 0 -and !($campaignExit -eq 2 -and (Test-Path (Join-Path $RunDirectory "result.json")))) { throw "Research run incomplete. Inspect $RunDirectory/result.json and the journal." }
     & $venv -m $module verify --run-dir $RunDirectory @protocolArgs
     if ($LASTEXITCODE -ne 0) { throw "Evidence verification failed" }
     if ($campaignExit -eq 2) { exit 2 }

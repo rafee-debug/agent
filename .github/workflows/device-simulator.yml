@@ -1,0 +1,65 @@
+name: Device simulator
+on:
+  push:
+    branches: [main, device-simulator]
+    paths: ['device_simulator/**', 'pvagent/device_simulator/**', '.github/workflows/device-simulator.yml']
+  pull_request:
+    branches: [main]
+    paths: ['device_simulator/**', 'pvagent/device_simulator/**', '.github/workflows/device-simulator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-package:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'device-simulator'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: device_simulator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install desktop wheels targeting Monterey
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          wheelhouse="$RUNNER_TEMP/monterey-wheels"
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/project-wheel" .
+          project_wheels=("$RUNNER_TEMP"/project-wheel/helioloop_device-*.whl)
+          python -m pip download --only-binary=:all: --platform "macosx_12_0_$(uname -m)" \
+            --dest "$wheelhouse" "${project_wheels[0]}[desktop]"
+          python -m pip install --no-index --find-links "$wheelhouse" 'helioloop-device[desktop]'
+      - run: python -m pip install ".[desktop,test]" pyinstaller
+      - run: python -m pytest -q
+      - run: python -m PyInstaller --noconfirm --windowed --onedir --hidden-import PIL._tkinter_finder --name HelioLoop-Device launch.py
+      - name: Check bundled macOS deployment targets
+        if: runner.os == 'macOS'
+        run: python validation/check_macos_target.py dist/HelioLoop-Device.app
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a dist/HelioLoop-Device/HelioLoop-Device --smoke-test
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath dist/HelioLoop-Device/HelioLoop-Device.exe -ArgumentList --smoke-test -Wait -PassThru -WindowStyle Hidden
+          exit $process.ExitCode
+      - if: runner.os == 'macOS'
+        run: dist/HelioLoop-Device.app/Contents/MacOS/HelioLoop-Device --smoke-test
+      - if: runner.os == 'Windows'
+        run: python -c "import shutil; shutil.make_archive('HelioLoop-Device','zip','dist','HelioLoop-Device')"
+      - if: runner.os == 'Linux'
+        run: tar czf HelioLoop-Device.tar.gz -C dist HelioLoop-Device
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/HelioLoop-Device.app HelioLoop-Device.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HelioLoop-Device-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            device_simulator/HelioLoop-Device.zip
+            device_simulator/HelioLoop-Device.tar.gz
+          if-no-files-found: error

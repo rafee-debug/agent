@@ -55,7 +55,8 @@ For single-junction candidates, copy `example-study.json` into a new study direc
 2. Give each design a unique ID, composition, reduced integer Hill formula, series resistance in Ω·cm², a SCAPS 3.3.12 settings file and its SHA-256. Keep the model files under the catalog directory. Enable terminal Rs in each deck. Use the stock AM1_5G 1 sun spectrum and the delivered reference's terminal sign convention. Supply decks whose active optical inputs are available in the installation. Prefer self-contained absorption models for portability.
 3. Supply `two_diode_SI` with n1 and n2 dimensionless, j01 and j02 in A/m², jsc as effective one-sun photocurrent in A/m², and R_shunt in Ω·m². Record how those quantities were obtained and why they apply. A composition or database band gap alone cannot determine these parameters. Independently obtained optical and electrical inputs strengthen a prospective assessment.
 4. Freeze the catalog and its referenced deck hashes before launching. For a thesis, put that revision in dated version control or an independently timestamped repository. The built-in hash check detects changes against the supplied digest. It does not supply external proof of the registration date.
-5. Run the known reference and candidate search through the same entry point. The planner receives candidate simulation calls only after the reference passes both solvers and a materials lookup succeeds for the candidate formula. Only same-design, same-condition results can satisfy the critic.
+5. For a deck other than the byte-locked Saygili reference, provide a native project JSON under the study directory. Set `device_project`, `device_project_sha256` and `device_bias_sign` (+1 for a right-biased positive terminal, −1 for left). Specify the one-sun AM1.5G illumination and temperature in that project. The adapter changes the series resistance for each case.
+6. Run the known reference and candidate search through the same entry point. The planner receives candidate simulation calls only after the reference passes both solvers and a materials lookup succeeds for the candidate formula. Only same-design, same-condition results can satisfy the critic.
 
 ```powershell
 $studyHash = (Get-FileHash .\example-study.json -Algorithm SHA256).Hash
@@ -64,7 +65,21 @@ $studyHash = (Get-FileHash .\example-study.json -Algorithm SHA256).Hash
 
 The run archives the catalog and decks in its `inputs` directory. The two model families must describe the same design. The software checks identifiers, hashes, temperature, spectrum, power, numerical ranges and output agreement. The operator is responsible for physically matching the parameterizations, judging the representative baseline, and checking model-form uncertainty. An arbitrary deck paired with unrelated fit parameters can be scientifically meaningless despite plausible units.
 
-In a single-junction report, `reproduction` lists Solcore and SCAPS separately. A `missing` engine has no completed baseline result. A `missed` engine has a result outside tolerance. Its failed metrics include the observed and published values, absolute error, error as a percentage of the published value, and excess over the locked tolerance in native units and as a percentage of that tolerance. FF and PCE differences use percentage points. A completed miss stops the campaign with `REPRODUCTION_FAILED`, including on resume. Review the reference, inputs and journal before starting a corrected study.
+In a single-junction report, `reproduction` lists Solcore and `helioloop_device` separately for new runs. A `missing` engine has no completed baseline result. A `missed` engine has a result outside tolerance. Its failed metrics include the observed and published values, absolute error, error as a percentage of the published value, and excess over the locked tolerance in native units and as a percentage of that tolerance. FF and PCE differences use percentage points. A completed miss stops the campaign with `REPRODUCTION_FAILED`, including on resume. Review the reference, inputs and journal before starting a corrected study.
+
+## Local dashboard
+
+From the checkout, use the same Python 3.12 environment as the campaign.
+
+```powershell
+python dashboard.py
+```
+
+Open [the local dashboard](http://127.0.0.1:8765). Use the run selector to view saved verdicts, engine labels, diagnostics, accepted designs and the last journal entry. It reads `evidence/` and `runs/` and links to the research write-up.
+
+Set the DOI, absolute tolerances, efficiency target and action-picker settings. **Save settings** writes the protocol draft to `runs/.dashboard/next-protocol.json`. Planner settings last for the dashboard process. The API key is passed to the runner through its environment. **Save and start run** starts a new single-junction run against the configured endpoint. The runner locks a copy of the submitted protocol in its own journal before making any decisions. Use **View / refresh** to see new entries.
+
+The DOI field controls the literature lookup for the bundled reference. The published deck, operating conditions and reference measurements stay tied to the frozen device. To model a different device, use a separately preregistered catalog.
 
 ## Use the tools and audit trail directly
 

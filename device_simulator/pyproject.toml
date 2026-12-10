@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helioloop-device"
+version = "0.1.0"
+description = "One-dimensional photovoltaic device simulator for HelioLoop"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24,<3", "scipy>=1.10,<2"]
+[project.optional-dependencies]
+desktop = ["matplotlib>=3.7,<4"]
+test = ["pytest>=7"]
+[project.gui-scripts]
+helioloop-device = "helioloop_device.desktop:main"
+[project.scripts]
+helioloop-sim = "helioloop_device.cli:main"
+[tool.setuptools.packages.find]
+include = ["helioloop_device*"]

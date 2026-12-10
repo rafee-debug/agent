@@ -1,0 +1,19 @@
+{
+  "id": "mixed-sn-pb-contact-device-v1",
+  "target": {"metric": "pce_pct", "operator": ">=", "value": 10.00, "must_pass_in": ["Solcore", "helioloop_device"]},
+  "purpose": "Computational contact-loss screening for the published equimolar tin-lead device, a narrow-gap tandem subcell candidate.",
+  "composition": "FA0.7MA0.3Pb0.5Sn0.5I3",
+  "hill_formula": "C10H53I30N17Pb5Sn5",
+  "spectrum": "AM1.5G", "incident_W_m2": 1000, "temperature_K": 300,
+  "source_doi": "10.1039/D5DT02879E",
+  "source_commit": "a718f4e801793d708e07a7515ab4d6f5e4de8b32",
+  "reference_file": "Pb0.5Sn0.5I2.xlsx",
+  "reference_rs_ohm_cm2": 3.67,
+  "published": {"voc_V": 0.696081, "jsc_mA_cm2": 22.66390839, "ff_pct": 59.4003, "pce_pct": 9.3709},
+  "absolute_tolerances": {"voc_V": 0.015, "jsc_mA_cm2": 0.55, "ff_pct": 1.5, "pce_pct": 0.25},
+  "reproduction": "Both solvers must individually match all four published device metrics within absolute tolerances before screening.",
+  "cross_validation": "Both solvers must meet the target and agree on all four metrics within the same absolute tolerances.",
+  "design_variable": "Terminal area-normalized series resistance only. Range 0.20 to 3.67 ohm cm2 inclusive, 0.01 resolution. All bulk, interface, optical, contact selectivity and shunt settings fixed.",
+  "calibration": "Solcore electrical equivalent fitted only to published J-V points outside held-out voltage bands [-0.04,0.04], [0.47,0.57], and [0.66,0.73] V. No generated SCAPS screening output may enter the fit.",
+  "scope": "The published equimolar device and its terminal-loss variants. No claims about experimental performance, material stability, novel chemistry or fabricated contacts."
+}

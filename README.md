@@ -1,5 +1,9 @@
 # HelioLoop
 
+## HelioLoop Device Simulator
+
+Design a multilayer cell, run a one-dimensional drift–diffusion simulation and inspect its electrical and optical response in a desktop application or from Python. The simulator has its own installation, example projects, reference measurements and native build workflow. [Install and run the simulator](device_simulator/README.md) · [Numerical validation](device_simulator/VALIDATION.md) · [Capability matrix](device_simulator/PARITY.md)
+
 HelioLoop is a single research agent for computational photovoltaic device screening. Its first study asks whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device can raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The delivered run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
 
 [Research results and J–V curves](RESULTS.md) · [Physics and operator guide](OPERATOR.md) · [Frozen benchmark](protocol/benchmark.json) · [Machine-readable result](evidence/contact-study/result.json)
@@ -27,7 +31,7 @@ The gain came mainly from fill factor, which rose from about 59.4% to 65.1% in S
 
 ## Run the demonstration
 
-On Windows x64, clone the repository from PowerShell. A live run uses Python 3.12, a working SCAPS-1D 3.3.12 installation, and internet access for dependencies and research tools. The launcher recognizes the installation used in the demonstration. Supply `-ScapsExe` with the path to your executable if it is installed elsewhere. [SCAPS distribution and runtime requirements](https://scaps.elis.ugent.be/)
+New single-junction runs use Solcore and the bundled Python device simulator. They require Python 3.12, an action-picker endpoint and HTTPS access for retrieval. The Windows launcher can start the bundled planner. With the locked dependencies installed, other hosts can run `python -m pvagent run --run-dir runs/first` from the checkout. The legacy tandem runner still requires SCAPS-1D. [Active single-junction protocol](protocol/benchmark-device-v1.json) · [Planner configuration](OPERATOR.md#configure-the-action-picker)
 
 ```powershell
 git clone https://github.com/rafee-debug/agent.git
@@ -73,8 +77,8 @@ One LangGraph node asks the local language model to choose from callable tools a
 | Materials properties | NOMAD entries API queries the reduced Hill formula and saves matching entry IDs, available band gaps, and reported device metrics. A successful composition query is mandatory before that composition can be simulated. An API error leaves this prerequisite unmet. |
 | General web search | Exa's hosted MCP web-search tool retrieves sources outside the specialist indexes. Raw responses and normalized source links are archived. |
 | Primary simulation | Solcore's `solar_cell_solver` executes a calibrated two-diode junction, including the specified terminal resistance. The run saves the computed J–V curve, calibration parameters, and numerical figures of merit. |
-| Independent solver | SCAPS runs the author-released multilayer drift-diffusion deck in a private copy of the installation. The adapter changes the terminal resistance, runs an illuminated sweep, checks the conditions, and parses the fresh native export with `pyscaps.iv.import_iv_data`. |
-| Critic and persistence | Both simulators must match four published baseline metrics. Each screening J–V curve receives a numerical verdict. A qualifying Solcore design is held for SCAPS. Acceptance requires both efficiency thresholds and all four agreement tolerances at the same design point. SQLite transactions, a per-run lock and hashed raw files support interruption and replay. |
+| Independent solver | The single-junction agent calls the Python device simulator through its project bridge, archives the native terminal sweep and converts it to delivered current for the critic. |
+| Critic and persistence | Both simulators must match four published baseline metrics. Each screening J–V curve receives a numerical verdict. A qualifying Solcore design is held for a device-simulator cross-check. Acceptance requires both efficiency thresholds and all four agreement tolerances at the same design point. SQLite transactions, a per-run lock and hashed raw files support interruption and replay. |
 
 Read the [Solcore solver documentation](https://docs.solcore.solar/en/latest/Solvers/solving_solar_cells.html), [pyscaps API examples](https://pypi.org/project/pyscaps/), [NOMAD API](https://nomad-lab.eu/prod/v1/api/v1/extensions/docs), [arXiv API](https://info.arxiv.org/help/api/index.html), [Semantic Scholar API](https://www.semanticscholar.org/product/api) and [Exa MCP implementation](https://github.com/exa-labs/exa-mcp-server).
 
@@ -91,7 +95,7 @@ Read the [Solcore solver documentation](https://docs.solcore.solar/en/latest/Sol
 
 ## Additional studies
 
-The package includes a published ideal two-terminal perovskite/silicon reference and a catalog interface for independently parameterized single-junction studies. The operator guide gives the inputs, commands, units and applicability limits. Each prospective catalog has its own immutable study identity, known-device reproduction and same-design SCAPS check. [Operator guide](OPERATOR.md)
+The package includes a published ideal two-terminal perovskite/silicon reference and a catalog interface for independently parameterized single-junction studies. The operator guide gives the inputs, commands, units and applicability limits. Each prospective catalog has its own immutable study identity, known-device reproduction and same-design device-simulator check. [Operator guide](OPERATOR.md)
 
 | To inspect or change | Start here |
 |---|---|

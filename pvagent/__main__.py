@@ -1,5 +1,6 @@
 """Run or independently replay the locked photovoltaic campaign."""
 import argparse
+import hashlib
 import importlib.metadata as md
 import json
 import os
@@ -15,13 +16,18 @@ from .agent import candidates, run, run_tool
 from .critic import result_summary
 from .planner import Planner
 from .journal import Journal, verify_historical
-from .physics import LOCK, ROOT, check_inputs, digest, operating_points, scaps_curve
+from .next_protocol import load_next_protocol
+from .physics import LOCK, ROOT, check_inputs, digest, operating_points
 from .studies import load_study
 
 
 def manifest():
     files = sorted((ROOT/"pvagent").glob("*.py")) + [LOCK] + sorted((ROOT/"reference").glob("*"))
-    return {"inputs": {p.relative_to(ROOT).as_posix(): digest(p) for p in files},
+    files += sorted((ROOT/"pvagent/device_simulator").glob("*.py"))
+    engine = sorted((ROOT/"device_simulator/helioloop_device").glob("*.py"))
+    # Git may check out these Python sources with platform-specific newlines.
+    engine_inputs = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_text(encoding="utf-8").encode()).hexdigest() for p in engine}
+    return {"inputs": {p.relative_to(ROOT).as_posix(): digest(p) for p in files} | engine_inputs,
             "python": sys.version, "platform": platform.platform(),
             "packages": {d.metadata["Name"]: d.version for d in md.distributions()}}
 
@@ -34,15 +40,18 @@ def verify(journal, protocol):
         if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
             raise ValueError("Implementation or reference changed since this run")
         if kind == "tool_result":
-            if row["tool"] in {"solcore", "scaps", "tandem_reference"}:
+            if row["tool"] in {"solcore", "helioloop_device", "tandem_reference"}:
                 if row["tool"] != "tandem_reference" and {k: row[k] for k in ("tool","args")} not in candidates(history, protocol):
                     raise ValueError("Simulation preceded its evidence or validation gate")
                 path = journal.root/row["output"]["curve"]
                 curve = np.loadtxt(path, delimiter=",", skiprows=1).T
-                if row["tool"] == "scaps":
-                    raw = scaps_curve(path.parent/"SCAPS.iv", protocol)
+                if row["tool"] == "helioloop_device":
+                    native = json.loads((path.parent/"native.json").read_bytes())
+                    sign = row["output"]["bias_sign"]
+                    raw = np.array([np.asarray(native["terminal_voltage_V"])*sign,
+                                    np.asarray(native["current_density_A_cm2"])*(-1000*sign)])
                     if not np.allclose(raw, curve, atol=1e-12, rtol=0):
-                        raise ValueError("SCAPS export differs from normalized J-V curve")
+                        raise ValueError("Device export differs from normalized J-V curve")
                 metrics = operating_points(*curve, incident=protocol["incident_W_m2"])
                 for k, v in metrics.items():
                     if abs(v-row["output"]["metrics"][k]) > 1e-9:
@@ -74,7 +83,7 @@ def main():
         if name == "run":
             p.add_argument("--study", type=Path, help="Optional preregistered candidate catalog JSON")
             p.add_argument("--study-sha256", help="Hash of the frozen catalog including source deck hashes")
-            p.add_argument("--scaps", default=os.getenv("SCAPS_EXE", ""))
+            p.add_argument("--next-protocol", type=Path, help="Settings for a fresh bundled-device run")
         if name == "lookup":
             p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web", "citations", "references"])
             p.add_argument("query")
@@ -94,6 +103,8 @@ def main():
             journal.db.close()
         if first and first[2] == "manifest":
             historical = {
+                "ea9e0d042b016558cacae0e292628bf119764de8bc36b46d39a99ddf378c1d3b": "d197fc493968705d29244405b297368726416938",
+                "0f6900014c06285beccbcb41b57d6178d2bba6fe5925cf4bf62a66600eb16358": "207cf564d37ae6ad3fae58dabca4ad858a4ac525",
                 "0ff50830d176e48cca7f181c6dbdfd76bb9444f09387a5203df10d131efba257":
                     "a32a3f9f71cd460eb10bdba863191c035471718a",
                 "9c2db3222c5b5bfd94009538a534e7343422f1a8d4eeaa416029b0c8ec7574ab":
@@ -107,6 +118,8 @@ def main():
         j = Journal(args.run_dir)
         try:
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
+            if args.command in {"run", "verify"}:
+                protocol = load_next_protocol(j, protocol, getattr(args, "next_protocol", None))
             if args.command == "verify":
                 report = verify(j, protocol)
             else:
@@ -122,7 +135,7 @@ def main():
                     with tempfile.TemporaryDirectory(prefix="pvconfig_") as tmp:
                         os.environ["SOLCORE_USER_DATA"] = tmp
                         os.environ["MPLCONFIGDIR"] = tmp
-                        row = run_tool(j, {"tool":"tandem_reference","args":{}}, protocol, "")
+                        row = run_tool(j, {"tool":"tandem_reference","args":{}}, protocol)
                     report = {"status":"REFERENCE_ONLY", "output":row["output"]}
                     j.log("run_status", report)
                     (j.root/"result.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -137,7 +150,7 @@ def main():
                         kw = {"doi": args.query}
                     if tool == "literature":
                         kw["provider"] = args.provider
-                    report = run_tool(j, {"tool":tool,"args":kw}, protocol, "")["output"]
+                    report = run_tool(j, {"tool":tool,"args":kw}, protocol)["output"]
                 else:
                     if any(k == "lookup_session" or (k == "run_status" and p["status"] == "REFERENCE_ONLY")
                            for _,_,k,p,*_ in j.events()):
@@ -147,14 +160,15 @@ def main():
                     except ValueError as exc:
                         parser.error(str(exc))
                     j.log("campaign", {"model": planner.model,"endpoint": planner.endpoint,
-                                      "scaps": args.scaps, "protocol_hash": digest(LOCK),
+                                      "secondary_engine": "helioloop_device", "protocol_hash": digest(LOCK),
                                       "study_sha256": protocol.get("study_sha256"),
+                                      "next_protocol_sha256": protocol.get("next_protocol_sha256"),
                                       "local_model_sha256": {k: digest(os.environ[k]) for k in
                                           ("PV_MODEL_FILE", "PV_SERVER_FILE") if os.getenv(k)}})
                     with tempfile.TemporaryDirectory(prefix="pvconfig_") as tmp:
                         os.environ["SOLCORE_USER_DATA"] = tmp
                         os.environ["MPLCONFIGDIR"] = tmp
-                        report = run(j, protocol, planner, args.scaps)
+                        report = run(j, protocol, planner)
             print(json.dumps(report, indent=2))
             return 0 if args.command != "run" or report["status"] == "TARGET_MET" else 2
         finally:

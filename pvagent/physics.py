@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / "reference"
 CURVE = REF / "Pb0.5Sn0.5I2.xlsx"
 DECK = REF / "published.scaps"
-LOCK = ROOT / "protocol" / "benchmark.json"
+LOCK = ROOT / "protocol" / "benchmark-device-v1.json"
 EXPECTED = {
-    LOCK: "e2a93c96c0e43449b6a727752b05458f4d5de641eef2453da548f4217c419da9",
+    LOCK: "3a0a5efc19782267e20d29dd3f813a321048724b9d9d95fbd081534263c0ac20",
     CURVE: "97a8fefe5851455fd0a6e2771d0c5147d34f13bdd8defc930508f21f2179d9e9",
     DECK: "086e76acfdd330e69eac0732ea07a8286729d13879ab675f3dc617c07d3fc161",
 }

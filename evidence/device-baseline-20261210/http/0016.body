@@ -1,0 +1,144 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/ipa27tEX4H7F6dTKqb/fDO+iyPE</id>
+  <title>arXiv Query: search_query=all:perovskite OR all:tandem OR all:solar OR all:cells&amp;id_list=&amp;start=0&amp;max_results=4</title>
+  <updated>2026-12-10T17:49:36Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:perovskite+OR+(all:tandem+OR+(all:solar+OR+all:cells))&amp;start=0&amp;max_results=4&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>4</opensearch:itemsPerPage>
+  <opensearch:totalResults>170259</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/1606.00335v2</id>
+    <title>Dynamic electrical behavior of halide perovskite based solar cells</title>
+    <updated>2016-09-15T13:24:28Z</updated>
+    <link href="https://arxiv.org/abs/1606.00335v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1606.00335v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>A dynamic electrical model is introduced to investigate the hysteretic effects in the I-V characteristics of perovskite based solar cells. By making a simple ansatz for the polarization relaxation, our model is able to reproduce qualitatively and quantitatively detailed features of measured I-V characteristics. Pre-poling effects are discussed, pointing out the differences between initially over- and under-polarized samples. In particular, the presence of the current over-shoot observed in the reverse characteristics is correlated with the solar cell pre-conditioning. Furthermore, the dynamic hysteresis is analyzed with respect to changing the bias scan rate, the obtained results being consistent with experimentally reported data: the hysteresis amplitude is maximum at intermediate scan rates, while at very slow and very fast ones it becomes negligible. The effects induced by different relaxation time scales are assessed. The proposed dynamic electrical model offers a comprehensive view of the solar cell operation, being a practical tool for future calibration of tentative microscopic descriptions.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2016-06-01T16:00:54Z</published>
+    <arxiv:comment>8 pages, 6 figures, Supplemental material, to appear in Solar Energy Materials &amp; Solar Cells</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <arxiv:journal_ref>Solar Energy Materials &amp; Solar Cells 159, 197 (2017)</arxiv:journal_ref>
+    <author>
+      <name>George Alexandru Nemnes</name>
+    </author>
+    <author>
+      <name>Cristina Besleaga</name>
+    </author>
+    <author>
+      <name>Andrei Gabriel Tomulescu</name>
+    </author>
+    <author>
+      <name>Ioana Pintilie</name>
+    </author>
+    <author>
+      <name>Lucian Pintilie</name>
+    </author>
+    <author>
+      <name>Kristinn Torfason</name>
+    </author>
+    <author>
+      <name>Andrei Manolescu</name>
+    </author>
+    <arxiv:doi>10.1016/j.solmat.2016.09.012</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.solmat.2016.09.012" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2004.00308v2</id>
+    <title>Radiation hardness and post irradiation regeneration behavior of GaInAsP solar cells</title>
+    <updated>2020-04-08T13:05:30Z</updated>
+    <link href="https://arxiv.org/abs/2004.00308v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2004.00308v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent developments have renewed the demand for solar cells with increased tolerance to radiation damage. To investigate the specific irradiation damage of 1 MeV electron irradiation in GaInAsP lattice matched to InP for varying In and P contents, a simulation based analysis is employed: by fitting the quantum efficiency and open-circuit voltage simultaneously before and after irradiation, the induced changes in lifetime are detected. Furthermore, the reduction of irradiation damage during regeneration under typical satellite operating conditions for GEO missions (60°C and AM0 illumination) is investigated. A clear decrease of the radiation damage is observed after post irradiation regeneration. This regeneration effect is stronger for increasing InP-fraction. It is demonstrated that the irradiation induced defect recombination coefficient for irradiation with 1 MeV electrons after regeneration for 216 hours can be described with a linear function of InP-fraction between 1*10$^{-5}$ cm$^2$/s for GaAs and 7*10$^{-7}$ cm$^2$/s for InP. The results show that GaInAsP is a promising material for radiation hard space solar cells.</summary>
+    <category term="physics.app-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-04-01T09:42:26Z</published>
+    <arxiv:comment>Accepted manuscript; to be published in Solar Energy Materials and Solar Cells</arxiv:comment>
+    <arxiv:primary_category term="physics.app-ph"/>
+    <arxiv:journal_ref>Solar Energy Materials &amp; Solar Cells 211 (2020) 110551</arxiv:journal_ref>
+    <author>
+      <name>R. Lang</name>
+    </author>
+    <author>
+      <name>J. Schön</name>
+    </author>
+    <author>
+      <name>J. Lefèvre</name>
+    </author>
+    <author>
+      <name>B. Boizot</name>
+    </author>
+    <author>
+      <name>F. Dimroth</name>
+    </author>
+    <author>
+      <name>D. Lackner</name>
+    </author>
+    <arxiv:doi>10.1016/j.solmat.2020.110551</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.solmat.2020.110551" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2510.19712v2</id>
+    <title>Unraveling the defect landscape of wide-bandgap perovskites from electrical and photoelectrical characterization of thin films and solar cells</title>
+    <updated>2026-07-22T17:46:11Z</updated>
+    <link href="https://arxiv.org/abs/2510.19712v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2510.19712v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Understanding and controlling defect states in halide perovskites is critical to advancing their performance in solar cells, yet their complex defect landscape remains elusive. Charged defects in perovskites can migrate under an applied electric field, complicating their characterization by conventional approaches. Here, we integrate current-voltage (IV) and thermal admittance spectroscopy (TAS) with lateral photocurrent methods, including thermal steady-state photocurrent (SSPC) and steady-state photocarrier grating (SSPG), to probe the kinetic and electrical properties of defects in thin films of vacuum-deposited FA$_{0.7}$Cs$_{0.3}$Pb(I$_{0.9}$Br$_{0.1}$)$_3$ perovskite. The experimental results are interpreted with advanced numerical simulations to account not only for the energy positions of defects in the bandgap but also for their mobilities. The low activation energies observed in the capacitance steps rule out free-carrier trapping and emission as their origin, pointing instead to charged-defect (or ionic) migration. We estimate the free-carrier mobilities and the defect distribution inside the bandgap, along with their capture coefficients. Our results reveal exponential bandtail states arising from dynamic lattice disorder and identify a Gaussian-like defect distribution 0.21~eV from the band edge, which dominates recombination. Donors and acceptors are present at nearly equal concentrations ($\sim 2 \times 10^{18}$~cm$^{-3}$). The mobile species responsible for the capacitance steps is one of the dopants, exhibiting an average mobility of $10^{-8}$~cm$^2$~V$^{-1}$~s$^{-1}$ at 300~K with a thermal activation energy of around 0.34~eV.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-10-22T16:00:24Z</published>
+    <arxiv:comment>Substantially revised version published in Solar Energy Materials and Solar Cells 306 (2026) 114557, under the title 'Unraveling the defect landscape of wide-bandgap perovskites from electrical and photoelectrical characterization of thin films and solar cells'. Please refer to the published version via the DOI</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <arxiv:journal_ref>Solar Energy Materials and Solar Cells 306 (2026) 114557</arxiv:journal_ref>
+    <author>
+      <name>L. Kopprio</name>
+    </author>
+    <author>
+      <name>J. Caram</name>
+    </author>
+    <author>
+      <name>S. Le Gall</name>
+    </author>
+    <author>
+      <name>F. Ventosinos</name>
+    </author>
+    <author>
+      <name>L. Gil-Escrig</name>
+    </author>
+    <author>
+      <name>H. J. Bolink</name>
+    </author>
+    <author>
+      <name>J. Alvarez</name>
+    </author>
+    <author>
+      <name>C. Longeaud</name>
+    </author>
+    <author>
+      <name>J-P. Kleider</name>
+    </author>
+    <author>
+      <name>J. Schmidt</name>
+    </author>
+    <arxiv:doi>10.1016/j.solmat.2026.114557</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.solmat.2026.114557" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1706.08610v1</id>
+    <title>The Sobering Reality of Perovskite/Si Tandem Solar Cells under Realistic Operating Conditions</title>
+    <updated>2017-06-26T21:38:22Z</updated>
+    <link href="https://arxiv.org/abs/1706.08610v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1706.08610v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Perovskite/Si tandem solar cells have the potential to considerably out-perform conventional solar cells. Under standard test conditions, perovskite/Si tandem solar cells already outperform the Si single junction. Under realistic conditions, however, as we show, those tandem solar cells are hardly more efficient than the Si cell alone. We model the performance of realistic perovskite/Si tandem solar cells under real-world climate conditions, by incorporating parasitic cell resistances, non-radiative recombination, and optical losses into the detailed-balance limit. We show quantitatively that optimizing these parameters in the perovskite top cell, perovskite/Si tandem solar cells reach an efficiency advantage of up to 14% absolute, even while leaving the Si cell untouched. Despite the rapid efficiency increase of perovskite solar cells, our results emphasize the need for further material development, careful device design, and light management strategies, all necessary for highly efficient perovskite/Si tandem solar cells.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2017-06-26T21:38:22Z</published>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <author>
+      <name>Moritz H. Futscher</name>
+    </author>
+    <author>
+      <name>Bruno Ehrler</name>
+    </author>
+    <arxiv:doi>10.1021/acsenergylett.7b00596</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1021/acsenergylett.7b00596" title="doi"/>
+  </entry>
+</feed>
