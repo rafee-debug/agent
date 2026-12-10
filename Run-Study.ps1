@@ -6,13 +6,19 @@ param(
     [string]$Python,
     [string]$Study,
     [string]$StudyHash,
-    [string]$ModelEndpoint,
-    [string]$ModelName = "pv-planner",
+    [switch]$StartLocalPlanner,
     [switch]$Tandem,
     [ValidateSet("v1", "v1b")][string]$TandemProtocol,
     [switch]$VerifyOnly
 )
 $ErrorActionPreference = "Stop"
+if (!$VerifyOnly) {
+    foreach ($setting in "LLM_API_URL", "LLM_API_KEY", "LLM_MODEL_NAME") {
+        if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($setting))) {
+            throw "Missing required planner configuration: $setting"
+        }
+    }
+}
 if ($Tandem -and $Study) { throw "The tandem extension uses its own locked reference protocol." }
 if ($TandemProtocol -and !$Tandem) { throw "-TandemProtocol requires -Tandem." }
 $protocolArgs = @()
@@ -71,7 +77,11 @@ try {
         $ScapsExe = $choices | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     }
     if (!$ScapsExe -or !(Test-Path -LiteralPath $ScapsExe)) { throw "Provide -ScapsExe with the installed SCAPS 3.3.12 executable path" }
-    if (!$ModelEndpoint) {
+    if ($StartLocalPlanner) {
+        $url = [uri]$env:LLM_API_URL
+        if ($url.Scheme -ne "http" -or $url.Host -ne "127.0.0.1" -or $url.AbsolutePath.TrimEnd("/") -notin @("/v1", "/v1/chat/completions")) {
+            throw "-StartLocalPlanner requires LLM_API_URL http://127.0.0.1:<port>/v1"
+        }
         $weights = Join-Path $RuntimeDirectory "planner.gguf"
         $archive = Join-Path $RuntimeDirectory "llama.zip"
         Get-CheckedFile "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf" $weights "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
@@ -79,13 +89,18 @@ try {
         $bin = Join-Path $RuntimeDirectory "llama"
         Expand-Archive -LiteralPath $archive -DestinationPath $bin -Force
         $serverExe = (Get-ChildItem -LiteralPath $bin -Recurse -Filter llama-server.exe | Select-Object -First 1).FullName
-        $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-        $portProbe.Start()
-        $port = $portProbe.LocalEndpoint.Port
-        $portProbe.Stop()
-        $ModelEndpoint = "http://127.0.0.1:$port/v1"
-        $argsLine = '-m "' + $weights + '" --host 127.0.0.1 --alias pv-planner --port ' + $port + ' -c 4096 -t 3 -np 1 --no-webui'
-        $server = Start-Process -FilePath $serverExe -ArgumentList $argsLine -WindowStyle Hidden -PassThru
+        $port = $url.Port
+        $argsLine = '-m "' + $weights + '" --host 127.0.0.1 --port ' + $port + ' -c 4096 -t 3 -np 1 --no-webui'
+        $previousAlias = $env:LLAMA_ARG_ALIAS
+        $previousKey = $env:LLAMA_API_KEY
+        try {
+            $env:LLAMA_ARG_ALIAS = $env:LLM_MODEL_NAME
+            $env:LLAMA_API_KEY = $env:LLM_API_KEY
+            $server = Start-Process -FilePath $serverExe -ArgumentList $argsLine -WindowStyle Hidden -PassThru
+        } finally {
+            $env:LLAMA_ARG_ALIAS = $previousAlias
+            $env:LLAMA_API_KEY = $previousKey
+        }
         $ready = $false
         for ($try = 0; $try -lt 60; $try++) {
             if ($server.HasExited) { throw "The local model server exited during startup" }
@@ -96,10 +111,8 @@ try {
         if (!$ready) { throw "The local model server did not become ready" }
         $env:PV_MODEL_FILE = $weights
         $env:PV_SERVER_FILE = $serverExe
-        $ModelName = "pv-planner"
     }
-    $runArgs = @("-m", $module, "run", "--run-dir", $RunDirectory, "--scaps", $ScapsExe,
-                 "--endpoint", $ModelEndpoint, "--model", $ModelName)
+    $runArgs = @("-m", $module, "run", "--run-dir", $RunDirectory, "--scaps", $ScapsExe)
     if ($Study) { $runArgs += @("--study", $Study, "--study-sha256", $StudyHash) }
     & $venv @runArgs @protocolArgs
     $campaignExit = $LASTEXITCODE

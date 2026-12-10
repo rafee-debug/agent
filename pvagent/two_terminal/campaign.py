@@ -168,7 +168,7 @@ def report(p, rows, state):
                              for r in rows if r["tool"] in (*ENGINES,"series","optics")]}
 
 
-def run(j, p, rows, endpoint, model, scaps):
+def run(j, p, rows, planner, scaps):
     failed = set()
     def choose(_):
         state = status(p, rows)
@@ -180,7 +180,7 @@ def run(j, p, rows, endpoint, model, scaps):
         locked = retrieve(rows, "lock_target")
         target = locked["output"]["metrics"]["target_pce_pct"] if locked else None
         try:
-            op = decide(j, menu, rows, {**p, "target": {"value": target}}, endpoint, model)
+            op = decide(j, menu, rows, {**p, "target": {"value": target}}, planner)
         except Exception as exc:
             j.log("planner_error", {"error": str(exc)})
             return {"status": "BLOCKED"}

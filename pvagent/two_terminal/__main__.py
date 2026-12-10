@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from filelock import FileLock
 import numpy as np
 
+from ..planner import Planner
 from ..journal import Journal, verify_historical
 from ..physics import ROOT, digest, operating_points
 from .campaign import (ENGINES, admissible, assessment, assemble, report, retrieve,
@@ -83,6 +84,10 @@ def replay(j, p, version, final=False):
 
 
 HISTORICAL_REPLAYS = {
+    ("v1", "49034647167d14d40f0e4a4e4aef6386aa2165539bc882ea8d017e6c514ff46e"):
+        "a4afac611f8884301ba1522815784936c6662071",
+    ("v1b", "49034647167d14d40f0e4a4e4aef6386aa2165539bc882ea8d017e6c514ff46e"):
+        "a4afac611f8884301ba1522815784936c6662071",
     ("v1b", "ecd1fe5ad68a31356359e2466ffe8aa60b617e8cc725e8f5ee6c3cfcbf5f00d5"):
         "a32a3f9f71cd460eb10bdba863191c035471718a",
     ("v1", "9a0054a2a47c0b1c9a06d2e237b7b9c0212f7f3c3dff3ab93aef371765135561"):
@@ -98,8 +103,6 @@ def main():
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--protocol", choices=PROTOCOLS)
     parser.add_argument("--scaps", default=os.getenv("SCAPS_EXE",""))
-    parser.add_argument("--endpoint", default="http://127.0.0.1:18236/v1")
-    parser.add_argument("--model", default="pv-planner")
     a = parser.parse_args()
     if a.command == "verify" and not (a.run_dir/"journal.sqlite3").is_file():
         parser.error("Missing tandem journal")
@@ -132,7 +135,11 @@ def main():
                 _, result = replay(j, p, version, final=True)
                 print(json.dumps(result,indent=2))
                 return 0
-            if urlsplit(a.endpoint).hostname not in ("127.0.0.1","localhost","::1"):
+            try:
+                planner = Planner.from_env()
+            except ValueError as exc:
+                parser.error(str(exc))
+            if urlsplit(planner.endpoint).hostname not in ("127.0.0.1","localhost","::1"):
                 parser.error("Tandem planner must use a local loopback endpoint")
             current = manifest(version)
             old = next(j.events(), None)
@@ -141,14 +148,18 @@ def main():
             if not old:
                 j.log("manifest",current)
             rows, _ = replay(j, p, version)
-            machine = {"model":a.model, "endpoint":a.endpoint, "weights_and_server_sha256":
+            try:
+                planner.check_endpoint(j)
+            except ValueError as exc:
+                parser.error(str(exc))
+            machine = {"model":planner.model, "endpoint":planner.endpoint, "weights_and_server_sha256":
                        {name:digest(os.environ[name]) for name in ("PV_MODEL_FILE","PV_SERVER_FILE") if os.getenv(name)},
                        "scaps_sha256":digest(Path(a.scaps)), "reference_doi":p["reference_doi"]}
             old_machine = next((b for _,_,k,b,*_ in j.events() if k=="campaign"),None)
             if old_machine and any(old_machine[k]!=machine[k] for k in machine if k!="endpoint"):
                 raise ValueError("Resume requires the original simulator and planner")
             j.log("campaign",machine)
-            result = run(j,p,rows,a.endpoint,a.model,a.scaps)
+            result = run(j,p,rows,planner,a.scaps)
             print(json.dumps({k:result[k] for k in ("label","status","target_pce_pct")},indent=2))
             return 0 if result["status"] == "TARGET_MET" else 2
         finally:

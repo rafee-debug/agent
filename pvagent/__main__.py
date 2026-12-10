@@ -13,6 +13,7 @@ from filelock import FileLock
 
 from .agent import candidates, run, run_tool
 from .critic import result_summary
+from .planner import Planner
 from .journal import Journal, verify_historical
 from .physics import LOCK, ROOT, check_inputs, digest, operating_points, scaps_curve
 from .studies import load_study
@@ -74,12 +75,14 @@ def main():
             p.add_argument("--study", type=Path, help="Optional preregistered candidate catalog JSON")
             p.add_argument("--study-sha256", help="Hash of the frozen catalog including source deck hashes")
             p.add_argument("--scaps", default=os.getenv("SCAPS_EXE", ""))
-            p.add_argument("--endpoint", default=os.getenv("PV_MODEL_URL", "http://127.0.0.1:18236/v1"))
-            p.add_argument("--model", default=os.getenv("PV_MODEL", "pv-planner"))
         if name == "lookup":
             p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web", "citations", "references"])
             p.add_argument("query")
     args = parser.parse_args()
+    try:
+        planner = Planner.from_env() if args.command == "run" else None
+    except ValueError as exc:
+        parser.error(str(exc))
     check_inputs()
     if args.command == "verify" and not (args.run_dir/"journal.sqlite3").is_file():
         parser.error("Run journal missing")
@@ -89,9 +92,16 @@ def main():
             first = next(journal.events(), None)
         finally:
             journal.db.close()
-        if first and first[2] == "manifest" and first[3]["inputs"].get("pvagent/__main__.py") == (
-                "0ff50830d176e48cca7f181c6dbdfd76bb9444f09387a5203df10d131efba257"):
-            return verify_historical(args.run_dir, "single", "a32a3f9f71cd460eb10bdba863191c035471718a")
+        if first and first[2] == "manifest":
+            historical = {
+                "0ff50830d176e48cca7f181c6dbdfd76bb9444f09387a5203df10d131efba257":
+                    "a32a3f9f71cd460eb10bdba863191c035471718a",
+                "9c2db3222c5b5bfd94009538a534e7343422f1a8d4eeaa416029b0c8ec7574ab":
+                    "a4afac611f8884301ba1522815784936c6662071",
+            }
+            revision = historical.get(first[3]["inputs"].get("pvagent/__main__.py"))
+            if revision:
+                return verify_historical(args.run_dir, "single", revision)
     args.run_dir.mkdir(parents=True, exist_ok=True)
     with FileLock(str(args.run_dir/".run.lock"), timeout=1):
         j = Journal(args.run_dir)
@@ -132,7 +142,11 @@ def main():
                     if any(k == "lookup_session" or (k == "run_status" and p["status"] == "REFERENCE_ONLY")
                            for _,_,k,p,*_ in j.events()):
                         parser.error("Use a separate run directory for the campaign")
-                    j.log("campaign", {"model": args.model,"endpoint": args.endpoint,
+                    try:
+                        planner.check_endpoint(j)
+                    except ValueError as exc:
+                        parser.error(str(exc))
+                    j.log("campaign", {"model": planner.model,"endpoint": planner.endpoint,
                                       "scaps": args.scaps, "protocol_hash": digest(LOCK),
                                       "study_sha256": protocol.get("study_sha256"),
                                       "local_model_sha256": {k: digest(os.environ[k]) for k in
@@ -140,7 +154,7 @@ def main():
                     with tempfile.TemporaryDirectory(prefix="pvconfig_") as tmp:
                         os.environ["SOLCORE_USER_DATA"] = tmp
                         os.environ["MPLCONFIGDIR"] = tmp
-                        report = run(j, protocol, args.endpoint, args.model, args.scaps)
+                        report = run(j, protocol, planner, args.scaps)
             print(json.dumps(report, indent=2))
             return 0 if args.command != "run" or report["status"] == "TARGET_MET" else 2
         finally:

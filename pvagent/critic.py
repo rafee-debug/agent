@@ -3,9 +3,33 @@ import math
 
 
 def difference(metrics, reference, protocol):
-    delta = {k: abs(metrics[k] - reference[k]) for k in protocol["absolute_tolerances"]}
-    passed = all(math.isfinite(v) and v <= protocol["absolute_tolerances"][k] for k,v in delta.items())
+    limits = protocol["absolute_tolerances"]
+    delta = {}
+    for metric in limits:
+        error = abs(metrics[metric] - reference[metric])
+        delta[metric] = error if math.isfinite(error) else None
+    passed = all(error is not None and error <= limits[metric] for metric, error in delta.items())
     return {"absolute_errors": delta, "passed": passed}
+
+
+def baseline_check(metrics, protocol):
+    if metrics is None:
+        return {"status": "missing", "passed": False, "absolute_errors": {}, "failed_metrics": {}}
+    reference = protocol["published"]
+    check = difference(metrics, reference, protocol)
+    failures = {}
+    for metric, error in check["absolute_errors"].items():
+        limit = protocol["absolute_tolerances"][metric]
+        if error is not None and error <= limit:
+            continue
+        failures[metric] = {
+            "observed": metrics[metric] if error is not None else None, "reference": reference[metric],
+            "tolerance": limit, "absolute_error": error,
+            "excess_over_tolerance": error - limit if error is not None else None,
+            "relative_error_pct": 100 * error / abs(reference[metric]) if error is not None and reference[metric] else None,
+            "excess_over_tolerance_pct": 100 * (error - limit) / limit if error is not None and limit else None,
+        }
+    return {**check, "status": "missed" if failures else "passed", "failed_metrics": failures}
 
 
 def result_summary(results, protocol):
@@ -17,8 +41,8 @@ def result_summary(results, protocol):
             key = result["args"].get("case", result["args"]["rs"])
             cases.setdefault(key, {})[result["tool"]] = result["output"]["metrics"]
     base = cases.get(baseline, {})
-    reproduction = {k: difference(m, protocol["published"], protocol) for k, m in base.items()}
-    validated = len(reproduction) == 2 and all(x["passed"] for x in reproduction.values())
+    reproduction = {engine: baseline_check(base.get(engine), protocol) for engine in ("solcore", "scaps")}
+    validated = all(x["passed"] for x in reproduction.values())
     passed = []
     checks = {}
     for rs, pair in cases.items():
