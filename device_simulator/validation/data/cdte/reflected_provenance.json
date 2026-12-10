@@ -1,0 +1,15 @@
+{
+  "deck_sha256": "331fb5341839d2a0d4e432d3c964738d11f0f7cd1c84ad98bd62c10398bd70bd",
+  "scripts": {
+    "cv": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction light\naction generationfile input.gen\naction generationfromfile.attenuation 100\naction cv.docv\naction cv.startV -0.2\naction cv.stopV 0.4\naction cv.points 7\ncalculate singleshot\nsave results.cv case.cv\n",
+    "cf": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction light\naction generationfile input.gen\naction generationfromfile.attenuation 100\naction cf.docf\naction cf.startf 1000\naction cf.stopf 1000000\naction cf.points.per.decade 2\ncalculate singleshot\nsave results.cf case.cf\n",
+    "qe": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction dark\naction qe.doqe\naction qe.startlambda 400\naction qe.stoplambda 1300\naction qe.points 19\ncalculate singleshot\nsave results.qe case.qe\n"
+  },
+  "reflected": true,
+  "exit": 6,
+  "export_sha256": {
+    "case.cf": "40c437a5d1ee07cd6507afda5ccdf9ddc83689f6de0333640de47ca490540e97",
+    "case.cv": "e5229cb342d73f04799a87eeca57c8b4d6e51be892f55ae0317f5824c3532262",
+    "case.qe": "e3c37c5b16cdf1437ec62e808dbfafade6f84ba6982674c664a41c62d0fd9884"
+  }
+}

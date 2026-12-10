@@ -1,0 +1,18 @@
+{
+  "deck_sha256": "52858461bcea49f9489ee43c42655d5e488530109ffd499322634329d7d7d67f",
+  "scripts": {
+    "iv": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction dark\naction iv.doiv\naction iv.startV 0\naction iv.stopV 0.78\naction iv.points 40\naction iv.continueafterVoc\ncalculate singleshot\nsave results.iv case.iv\n",
+    "cv": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction dark\naction cv.docv\naction cv.startV -0.2\naction cv.stopV 0.4\naction cv.points 7\ncalculate singleshot\nsave results.cv case.cv\n",
+    "cf": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction dark\naction cf.docf\naction cf.startf 1000\naction cf.stopf 1000000\naction cf.points.per.decade 2\ncalculate singleshot\nsave results.cf case.cf\n",
+    "profile": "// SCAPS script\nset quitscript.quitSCAPS\nset script_display_mode.fully_suppressed\nload definitionfile model.def\nclear actions\naction workingpoint.temperature 300\naction workingpoint.voltage 0\naction workingpoint.frequency 100000\naction dark\ncalculate equilibrium_only\nsave results.eb case.eb\nsave results.genrec case.gr\n"
+  },
+  "reflected": false,
+  "exit": 6,
+  "export_sha256": {
+    "case.cf": "7837d83f427ffbc18f0ad85692e19ca5fc01ace93a9eb7dc6c919d499b036348",
+    "case.cv": "b26ff95ceed4c3e74589fe93a83808cfee1e0f74775753fc9a7ee034d4cd818a",
+    "case.eb": "163d11b23b74456b1cfe3128f8a0c4bbaa3e13b58085106d6433ee5d0fc47c93",
+    "case.gr": "ecd955b3cff7f2a4657d749ec1eecc0eae1748a60d45b967abc2774a71e5f884",
+    "case.iv": "ecc25a5d53da130282d85ad3b355c39dcd9b20acccbbffa067507dc6bf066b60"
+  }
+}

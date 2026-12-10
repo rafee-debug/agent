@@ -1,0 +1,44 @@
+{
+  "native_points": 40,
+  "terminal_curve_rmse_A_cm2": 0.024871466892164257,
+  "terminal_curve_max_abs_A_cm2": 0.1422378819296659,
+  "max_current_spread_A_cm2": 9.886837668005022e-10,
+  "python": {
+    "Jsc_A_cm2": 0.023544569070757422,
+    "Voc_V": 0.9467585324836438,
+    "Vmp_V": 0.846154,
+    "Jmp_delivered_A_cm2": 0.02233780228675255,
+    "Pmp_W_cm2": 0.018901220756144817,
+    "FF": 0.8479297648740485,
+    "PCE_percent": 19.327536425293438
+  },
+  "scaps": {
+    "Jsc_A_cm2": 0.023531096,
+    "Voc_V": 0.9456781711374361,
+    "Vmp_V": 0.846154,
+    "Jmp_delivered_A_cm2": 0.0223184911,
+    "Pmp_W_cm2": 0.0188848805182294,
+    "FF": 0.8486502067952123,
+    "PCE_percent": 19.310827634491897
+  },
+  "generating_range_max_abs_A_cm2": 0.0004117476777576075,
+  "Ec_eV_rms": 0.0006342555868052352,
+  "Efn_eV_rms": 0.0008921155731469529,
+  "Efp_eV_rms": 0.0008526911240324487,
+  "Ev_eV_rms": 0.000634255586805252,
+  "n_cm3_rms_log10": 0.009637624519038395,
+  "p_cm3_rms_log10": 0.013612652833000272,
+  "generation_cm3_s_relative_integrated_L1": 0.00046854985613065293,
+  "recombination_cm3_s_relative_integrated_L1": 0.005009433354170563,
+  "Cf_max_abs_nF_cm2": 23.88071503709178,
+  "Cv_max_abs_nF_cm2": 29.562608873817492,
+  "C_100kHz_nF_cm2": [
+    23.88197226296647,
+    0.00125744231
+  ],
+  "eqe_650nm": 0.45923186474610594,
+  "reflected_C_100kHz_nF_cm2": 23.9484829,
+  "reflected_Cf_max_abs_nF_cm2": 0.06651070491715316,
+  "reflected_Cv_max_abs_nF_cm2": 0.09545988677605877,
+  "EQE_max_abs_fraction": 0.00022266249626262669
+}

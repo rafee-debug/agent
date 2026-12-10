@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "name": "Silicon",
+  "layers": [
+    {
+      "name": "Emitter",
+      "width_um": 0.4,
+      "doping": 1e+17,
+      "eg": 1.12,
+      "chi": 4.05,
+      "eps": 11.7,
+      "nc": 2.8e+19,
+      "nv": 1.04e+19,
+      "mu_n": 1350.0,
+      "mu_p": 480.0,
+      "doping_end": null,
+      "radiative": 0.0,
+      "auger_n": 0.0,
+      "auger_p": 0.0,
+      "alpha": 10000.0,
+      "absorption_table": [],
+      "traps": [
+        {
+          "tau_n": 1e-06,
+          "tau_p": 1e-06,
+          "offset_ev": 0.0
+        }
+      ]
+    },
+    {
+      "name": "Base",
+      "width_um": 4.0,
+      "doping": -1e+16,
+      "eg": 1.12,
+      "chi": 4.05,
+      "eps": 11.7,
+      "nc": 2.8e+19,
+      "nv": 1.04e+19,
+      "mu_n": 1350.0,
+      "mu_p": 480.0,
+      "doping_end": null,
+      "radiative": 0.0,
+      "auger_n": 0.0,
+      "auger_p": 0.0,
+      "alpha": 10000.0,
+      "absorption_table": [],
+      "traps": [
+        {
+          "tau_n": 1e-06,
+          "tau_p": 1e-06,
+          "offset_ev": 0.0
+        }
+      ]
+    }
+  ],
+  "temperature": 300.0,
+  "spectrum": [
+    [
+      650.0,
+      1.6e+17
+    ]
+  ],
+  "cells_per_layer": 40,
+  "series": 0.0,
+  "shunt_conductance": 0.0,
+  "interface_s": [],
+  "mesh_grading": 1.6,
+  "left_contact": [
+    10000000.0,
+    10000000.0
+  ],
+  "right_contact": [
+    10000000.0,
+    10000000.0
+  ],
+  "left_work_function": null,
+  "right_work_function": null,
+  "generation_profile": [],
+  "profile_incident_power": null
+}

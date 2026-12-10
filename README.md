@@ -1,5 +1,9 @@
 # HelioLoop
 
+## HelioLoop Device Simulator
+
+Design a multilayer cell, run a one-dimensional drift–diffusion simulation and inspect its electrical and optical response in a desktop application or from Python. The simulator has its own installation, example projects, reference measurements and native build workflow. [Install and run the simulator](device_simulator/README.md) · [Numerical validation](device_simulator/VALIDATION.md) · [Capability matrix](device_simulator/PARITY.md)
+
 HelioLoop is a single research agent for computational photovoltaic device screening. Its first study asks whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device can raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The delivered run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
 
 [Research results and J–V curves](RESULTS.md) · [Physics and operator guide](OPERATOR.md) · [Frozen benchmark](protocol/benchmark.json) · [Machine-readable result](evidence/contact-study/result.json)
