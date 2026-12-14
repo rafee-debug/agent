@@ -40,6 +40,10 @@ The archived reconstruction retained the published layer order, contact paramete
 
 Subsequent [interface and optical checks](device_simulator/VALIDATION.md#saygili-baseline-diagnostics) identified underestimated sheet recombination and excess optical generation. With two-sided capture and the deck-specific optical inputs, a fresh Python baseline produced 9.3822% efficiency and passed all four original limits. The archived failure remains a record of the earlier implementation.
 
+### Saygili single-junction screening, 14 December 2026
+
+The critic accepted the design with a series resistance of 1.56 Ω·cm². At that resistance, Solcore reported a PCE of 10.0513% and `helioloop_device` reported 10.0660%. The [locked target](protocol/benchmark-device-v1.json) was PCE ≥ 10.00% in both engines. [Screening decision](evidence/saygili-screening-20261214/result.json) · [Operating range](evidence/saygili-screening-20261214/figures/01-operating-range.png) · [Full voltage sweeps](evidence/saygili-screening-20261214/figures/02-full-sweeps.png) · [Screening points](evidence/saygili-screening-20261214/figures/03-screening.png) · [Generation profiles](evidence/saygili-screening-20261214/figures/04-generation.png)
+
 ## Tandem result — two reference checks
 
 **January archive.** The CsSnBr₃/silicon reference pairs a 250 nm top absorber with a 130 µm silicon base. A transfer-matrix calculation assigns optical generation to each subcell. Solcore and SCAPS receive generation from the same optical calculation. For a two-terminal series connection, the tandem voltage at a specified current is the sum of the subcell voltages at that current. This construction enforces a common terminal current even when one cell supplies far less photocurrent than the other. The critic therefore separately requires the subcell short-circuit currents to match within 0.50 mA/cm² under coupled illumination. It also checks each subcell, the tandem metrics and the held-out tandem curve. [Tandem methods and source audit](TANDEM.md) · [Frozen checks](protocol/tandem-v1.json)
