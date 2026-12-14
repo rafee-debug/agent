@@ -1,0 +1,33 @@
+{
+  "repository": "https://github.com/rafee-debug/agent",
+  "commit": "d41d00c016158608c15271cf3d5d3e642ef884ed",
+  "protocol": "protocol/benchmark-device-v1.json",
+  "source_doi": "10.1039/D5DT02879E",
+  "campaign": {
+    "endpoint": "http://127.0.0.1:18236/v1",
+    "local_model_sha256": {
+      "PV_MODEL_FILE": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "PV_SERVER_FILE": "b3fe40f4032b73366a82ac4a726a0cec3da6a9b3383dd3ecef698035b7e6c438"
+    },
+    "model": "pv-planner",
+    "next_protocol_sha256": null,
+    "protocol_hash": "3a0a5efc19782267e20d29dd3f813a321048724b9d9d95fbd081534263c0ac20",
+    "secondary_engine": "helioloop_device",
+    "study_sha256": null
+  },
+  "first_event_utc": "2026-12-14T11:18:55.058566+00:00",
+  "last_event_utc": "2026-12-14T11:20:40.509302+00:00",
+  "journal_head": "949a6224e8e480587ff77a4051839f551cc936650457dcbbe7a28ad3a7534da5",
+  "events": 56,
+  "search_domain_ohm_cm2": {
+    "min": 0.2,
+    "max": 3.67,
+    "increment": 0.01
+  },
+  "termination": "TARGET_MET",
+  "accepted_designs_ohm_cm2": [
+    1.56
+  ],
+  "simulation_calls": 5,
+  "curve_samples": 6045
+}

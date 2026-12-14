@@ -1,0 +1,13 @@
+request_event,response_event,utc,method,url,status,content_type,body_path,body_sha256
+2,3,2026-12-14T11:18:55.766643+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0002.body,1a25d78daedd3d9961a1d8cda36731bc7e4b0054d16807a8adce753d02752a06
+5,6,2026-12-14T11:18:59.689567+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0005.body,512bfd816ba47799a14c001088e59185fc2ef3952329fed2b728100556a02041
+9,10,2026-12-14T11:19:01.006607+00:00,GET,https://export.arxiv.org/api/query,200,application/atom+xml; charset=utf-8,http/0009.body,4d72aeb86817be0fa76b1de1e24e2fccc6626378376eb237bf4261a199770808
+12,13,2026-12-14T11:19:03.040826+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0012.body,31d9d911a4a681b8c4553f8174bd016c7206ec14b57f176d096f98c8d5482fa6
+16,17,2026-12-14T11:19:03.987477+00:00,POST,https://mcp.exa.ai/mcp,200,text/event-stream,http/0016.body,71a5b291fddde0b2f9b5d39d37a30bdf6b3724e0ed71ec9688b0a824a1e31f91
+19,20,2026-12-14T11:19:07.128663+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0019.body,c9527bc008576ed3d527cce85a3452a01c8334efa8c17107eaa566953f739c07
+23,24,2026-12-14T11:19:21.861624+00:00,GET,https://nomad-lab.eu/prod/v1/api/v1/entries,200,application/json,http/0023.body,dd6ff995f954e02bda7d14e5a8a6bc8feb4ba6716919058c4ab7dc86e5db7075
+26,27,2026-12-14T11:19:26.696513+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0026.body,64417f6b983f58ebcf6c356ab81e5be6c513f0dd6bcc94d33dcf217638a8d4e8
+32,33,2026-12-14T11:19:36.209603+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0032.body,b49141cf83c4900c1293f24eb64e0d069c5916b6df2bdc25e5787e11bf26e687
+38,39,2026-12-14T11:20:01.999693+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0038.body,99cfbe6e2b27e013163d36d33d4fe2a09fef52357a25e72671b744591a4dc008
+44,45,2026-12-14T11:20:12.521712+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0044.body,d2f6829f62a4003df0e0bbd0859ad81628a1900bae10df4da5de9f606978210d
+50,51,2026-12-14T11:20:23.903253+00:00,POST,http://127.0.0.1:18236/v1/chat/completions,200,application/json; charset=utf-8,http/0050.body,0bce0173c1f91782242d54105a80f345b81a9eb3acd1c928ebe98d15ce941fb6
