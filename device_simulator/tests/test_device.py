@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from helioloop_device import *
 from helioloop_device.engine import Q, EPS
+from helioloop_device.model import InterfaceTrap
 from helioloop_device.analysis import with_parameter
 
 
@@ -58,6 +59,26 @@ def test_heterojunction_detailed_balance_and_optics():
     assert np.max(d.optics([(1500, 1e16)])[0]) == 0
     state = d.solve(0.1)
     assert np.ptp(d.currents(state)) < 1e-7
+
+
+def test_two_sided_sheet_balance_and_conservation():
+    trap = InterfaceTrap(5400, 5400, 300, 3, 0.5)
+    base = silicon()
+    project = replace(base, interface_traps=(trap,), cells_per_layer=12)
+    assert Project.from_dict(project.to_dict()) == project
+    device = Device(project)
+    equilibrium = device.equilibrium()
+    assert np.all(device.fields(equilibrium.variables)[-1] == 0)
+    state = device.solve(0.1)
+    assert np.ptp(device.currents(state)) < 1e-7
+    rec = device.fields(state.variables)[-1]
+    bulk = Device(replace(project, interface_traps=())).fields(state.variables)[-1]
+    assert (rec - bulk) @ device.width > 0
+    # The saved harmonic summary must not add a second sink.
+    old = Device(replace(project, interface_s=(1e5,)))
+    np.testing.assert_array_equal(rec, old.fields(state.variables)[-1])
+    with pytest.raises(ValueError):
+        replace(project, interface_traps=(trap, trap))
 
 
 def test_eqe_matches_optical_derivative_and_dc_conductance():

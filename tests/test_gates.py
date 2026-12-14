@@ -1,6 +1,7 @@
 """Regression checks for scientific failure modes, independent of network or model."""
 import json
 import math
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,10 +9,11 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from pvagent.agent import candidates, reproduction_failure, run
+from pvagent.agent import candidates, diagnostic_candidates, reproduction_failure, run
 from pvagent.critic import result_summary
+from pvagent.diagnostics import CHECKS, diagnose
 from pvagent.journal import Journal
-from pvagent.physics import LOCK, operating_points
+from pvagent.physics import LOCK, ROOT, operating_points
 
 P = json.loads(LOCK.read_bytes())
 BASE = P["reference_rs_ohm_cm2"]
@@ -38,7 +40,7 @@ class TestScientificGates(unittest.TestCase):
         simulations = [a for a in candidates(rows, P) if a["tool"] in ("solcore", "helioloop_device")]
         self.assertEqual(simulations, [{"tool": "helioloop_device", "args": {"rs": BASE}}])
 
-    def test_one_metric_miss_stops_on_resume_without_planner_or_retry(self):
+    def test_solcore_only_miss_diagnosed_once_without_planner_or_retry(self):
         ref = P["published"]["voc_V"]
         row = sim("solcore", BASE, dict(P["published"], voc_V=ref - 0.030))
         row["output"]["curve"] = "baseline.csv"
@@ -60,6 +62,7 @@ class TestScientificGates(unittest.TestCase):
             finally:
                 journal.db.close()
         self.assertEqual(candidates([row], P), [])
+        self.assertEqual([d["check"] for d in report["diagnostics"]], list(CHECKS))
         check = report["reproduction"]["solcore"]
         self.assertEqual(check["status"], "missed")
         self.assertEqual(set(check["failed_metrics"]), {"voc_V"})
@@ -150,6 +153,142 @@ class TestScientificGates(unittest.TestCase):
                     j.verify()
             finally:
                 j.db.close()
+
+
+class TestBaselineDiagnostics(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.journal = Journal(temp.name)
+        self.addCleanup(self.journal.db.close)
+        self.planner = Mock(model="picker")
+        self.planner.pick.return_value = "A1"
+        self.journal.log("tool_result", {"tool": "materials", "args": {"formula": P["hill_formula"]},
+                                         "output": {"total": 0, "entries": []}})
+
+    def result(self, engine, *, miss=False, rs=BASE):
+        metrics = dict(P["published"], jmpp_mA_cm2=18.)
+        if miss:
+            metrics["voc_V"] += .3
+        row = sim(engine, rs, metrics)
+        row["output"]["curve"] = "baseline.csv"
+        row["call"] = 42
+        self.journal.log("tool_result", row)
+        return row
+
+    def events(self, kind):
+        return [row for _, _, k, row, *_ in self.journal.events() if k == kind]
+
+    def test_miss_diagnosed_immediately_in_order_once_then_human_review(self):
+        self.result("solcore")
+        self.planner.pick.side_effect = lambda _, choices, messages: next(
+            k for k, a in choices.items() if a["tool"] in ("helioloop_device", "diagnose"))
+        with patch("pvagent.agent.run_tool", side_effect=lambda *_: self.result("helioloop_device", miss=True)) as solver:
+            for _ in range(2):
+                report = run(self.journal, P, self.planner)
+                self.assertEqual(report["status"], "REPRODUCTION_FAILED")
+                self.assertTrue(report["human_review_required"])
+                self.assertIn("helioloop_device voc_V", report["message"])
+                self.assertIn("Human review", report["message"])
+                self.assertFalse(report["reference_validated"])
+            solver.assert_called_once()
+        checks = self.events("diagnostic")
+        self.assertEqual([r["check"] for r in checks], [
+            "deck_parameters", "units_and_exponents", "interface_recombination", "optical_generation"])
+        self.assertEqual(report["diagnostics"], checks)
+        self.assertEqual(diagnostic_candidates(checks), [])
+        self.assertEqual(self.planner.pick.call_count, 5)
+        for event, invocation in zip(checks, self.planner.pick.call_args_list[1:]):
+            self.assertIs(type(event["passed"]), bool)
+            self.assertTrue(event["observations"])
+            self.assertFalse(event["restart_baseline"])
+            _, choices, messages = invocation.args
+            self.assertEqual(choices, {"A1": {"tool": "diagnose", "args": {"check": event["check"]}}})
+            self.assertEqual(json.loads(messages[1]["content"]), {"admissible_calls": choices})
+        self.journal.verify()
+
+    def test_missing_passed_and_candidate_miss_never_start_diagnostics(self):
+        self.planner.pick.side_effect = ValueError("stop here")
+        with patch("pvagent.agent.diagnose") as probe:
+            self.result("solcore")
+            run(self.journal, P, self.planner)
+            self.result("helioloop_device")
+            run(self.journal, P, self.planner)
+            self.result("solcore", rs=1.2, miss=True)
+            run(self.journal, P, self.planner)
+            probe.assert_not_called()
+        self.assertFalse(self.events("diagnostic"))
+
+    def test_interrupted_checklist_resumes_even_if_picker_is_invalid(self):
+        self.result("solcore")
+        self.result("helioloop_device", miss=True)
+        first = diagnose("deck_parameters", self.journal.root, P, self.events("tool_result"))
+        self.journal.log("diagnostic", first)
+        self.planner.pick.return_value = "screen anyway"
+        with patch("pvagent.agent.run_tool") as solver:
+            report = run(self.journal, P, self.planner)
+            solver.assert_not_called()
+        self.assertEqual(report["status"], "REPRODUCTION_FAILED")
+        self.assertEqual([r["check"] for r in self.events("diagnostic")], list(CHECKS))
+        self.assertEqual(self.planner.pick.call_count, 3)
+
+    def test_real_correction_discards_both_old_baselines_and_gates_screening(self):
+        archive = Journal(ROOT/"evidence/device-baseline-20261210")
+        self.addCleanup(archive.db.close)
+        archive.verify()
+        rows = [r for _, _, k, r, *_ in archive.events() if k == "tool_result"
+                and r["tool"] in ("solcore", "helioloop_device")]
+        for row in rows:
+            for filename in row["files"]:
+                path = self.journal.root/filename
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(archive.root/filename, path)
+            self.journal.log("tool_result", row)
+        calls = []
+
+        def simulate(journal, action, protocol):
+            calls.append((action["tool"], action["args"]["rs"]))
+            return self.result(action["tool"])
+
+        screens = []
+        def pick(journal, choices, messages):
+            if choices["A1"]["tool"] == "diagnose":
+                return "A1"
+            screens.extend(choices.values())
+            raise ValueError("stop at screening")
+
+        self.planner.pick.side_effect = pick
+        with patch("pvagent.agent.run_tool", side_effect=simulate):
+            report = run(self.journal, P, self.planner)
+        self.assertEqual(calls, [("solcore", BASE), ("helioloop_device", BASE)])
+        self.assertEqual([r["reference_validated"] for r in self.events("critic")], [False, True])
+        self.assertTrue(any(a["tool"] == "solcore" and a["args"]["rs"] < BASE for a in screens))
+        self.assertTrue(report["reference_validated"])
+        self.assertEqual(len(report["measurements"]), 2)
+        self.assertEqual([d["passed"] for d in report["diagnostics"]], [True, True, False])
+        sheet = report["diagnostics"][-1]
+        self.assertTrue(sheet["restart_baseline"])
+        self.assertTrue(sheet["observations"][-2]["harmonic_understates"])
+        self.assertEqual(self.planner.pick.call_count, 4)
+        self.journal.verify()
+
+    def test_failed_recheck_continues_remaining_checks_and_never_screens(self):
+        self.result("solcore")
+        self.result("helioloop_device", miss=True)
+        def probe(check, *_):
+            return {"check": check, "passed": False, "observations": [],
+                    "restart_baseline": check == "units_and_exponents"}
+        def simulate(journal, action, protocol):
+            return self.result(action["tool"], miss=action["tool"] == "helioloop_device")
+        with patch("pvagent.agent.diagnose", side_effect=probe), \
+                patch("pvagent.agent.run_tool", side_effect=simulate) as solver:
+            report = run(self.journal, P, self.planner)
+            run(self.journal, P, self.planner)
+        self.assertEqual(solver.call_count, 2)
+        self.assertEqual([d["check"] for d in self.events("diagnostic")], list(CHECKS))
+        self.assertFalse(report["reference_validated"])
+        self.assertEqual(report["status"], "REPRODUCTION_FAILED")
+        self.assertTrue(all(not c["reference_validated"] for c in self.events("critic")))
 
 
 if __name__ == "__main__":

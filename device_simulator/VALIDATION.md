@@ -44,6 +44,33 @@ The NIST Sesame tutorial 2 solves a 25 nm CdS / 4 µm CdTe junction with an ohmi
 
 The full-curve current RMS difference was 0.1501 mA/cm² over 0–1 V. The tutorial supplies G(x) without a uniquely defined incident power, so its comparison omits efficiency. [Reference samples](validation/sesame_tutorial_reference.csv) · [Paired curve](validation/sesame_tutorial_comparison.csv) · [Runnable project](examples/cds-cdte.json)
 
+## Saygili baseline diagnostics
+
+The [archived failure](../evidence/device-baseline-20261210/result.json) used one harmonic-mean speed per interface and applied the whole sink to the first cell on the right. The closest geometry above is the Sesame CdS/CdTe heterojunction. The perovskite control is the closest material. Neither has an active sheet. Neither can establish a capture velocity for this device.
+
+For the [published deck](../reference/published.scaps), the importer now supplies the four electron and hole capture speeds at each boundary and the trap energy above the higher valence edge. The solver uses a common sheet occupancy, interpolates carrier activities through the two half-cell drift resistances and conserves the electron and hole sinks separately. Projects with only `interface_s` keep the previous one-sided model.
+
+The [short-circuit samples](validation/data/saygili-short-circuit.json) come from a separate SCAPS 3.3.12 export with the original deck and its specified spectrum. To reproduce the samples, place the unchanged deck in the SCAPS definition directory as `pvcase.scaps` and run the following script in a private installation.
+
+```text
+load allscapssettingsfile pvcase.scaps
+clear actions
+action light
+calculate short_circuit_only
+save results.eb case.eb
+```
+
+The bulk rows on each side of the two boundaries give the carrier densities. The interface table gives the sheet current. The generation samples use both endpoints and the mesh point nearest the midpoint of each layer. The diagnostic evaluates both SRH laws at those exported densities. This local comparison tests the constitutive law separately from the full transport solve.
+
+| Interface | One-sided estimate (mA/cm²) | Two-sided estimate (mA/cm²) | Native sheet current (mA/cm²) |
+|---|---:|---:|---:|
+| Perovskite / C60 | 2.8142 × 10⁻⁷ | 0.0421935 | 0.0421849 |
+| C60 / BCP | 1.8970 × 10⁻¹⁴ | 3.0410 × 10⁻⁸ | 3.0407 × 10⁻⁸ |
+
+The [one-sun photon bins](../reference/one-sun-photons.csv) derive from `AM1_5G 1 sun.spe` (Hulstrom, Bird and Riordan, Solar Cells 15, 365–391, 1985, as binned by SCAPS). The input SHA-256 matches the contact-study journal and is recorded in the sample file. Each bin already contains integrated W/m². Convert each to photons/cm²/s by multiplying by 10⁻⁴ and dividing by hc/λ, then retain 12 significant digits. The deck illuminates from the left through a 0.82 filter. Treating `internal Rfront` as a rear reflection added an unsupported return pass. The single-pass reconstruction uses the [SCAPS square-root absorption law and subgap tail](https://scaps.elis.ugent.be/SCAPS%20Application%20Note%20Absorption%20Models.pdf), with a tangent join for the 2.5 meV absorber tail.
+
+The 0.2% relative sample checks allow for finite precision, interpolation and physical constants. The integrated photon check allows 0.05% for trapezoidal quadrature. These checks cannot grant a baseline pass. The [unchanged protocol](../protocol/benchmark-device-v1.json) evaluates the independent J–V curves. At 3.67 Ω·cm² the corrected Python solver gave 0.696576 V, 22.65357 mA/cm², 59.45638% FF and 9.38218% PCE. This is a numerical comparison for one deck.
+
 ## Analytical and numerical checks
 
 The test suite checks exact uniform-slab conductance and dielectric capacitance, equilibrium mass action, zero-flux detailed balance, the abrupt-junction built-in potential, discrete Gauss's law, electron and hole continuity, integrated optical absorption and series/shunt terminal relations. Differential EQE and low-frequency conductance are checked against independent perturbations of the nonlinear DC solution. Additional tests exercise charged-trap neutrality, local mesh refinement, the Gummel option, a band offset, temperature and recombination dependencies, project serialization, data import and parameter workflows. Experimental agreement of the charged-trap AC dispersion or neutral interface sheet model has yet to be established.

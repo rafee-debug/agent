@@ -110,9 +110,23 @@ class Device:
             if work_function is not None:
                 self.neutral[side] = (self.reference - work_function) / self.vt
         self.sheet = np.zeros(self.count)
-        for i, speed in enumerate(project.interface_s, 1):
-            ix = np.flatnonzero(self.owner == i)[0]
-            self.sheet[ix] = speed / self.width[ix]
+        faces = np.flatnonzero(np.diff(self.owner))
+        if project.interface_traps:
+            self.faces = faces
+            self.capture = np.array([
+                [t.sn_left, t.sn_right, t.sp_left, t.sp_right, t.above_ev]
+                for t in project.interface_traps
+            ]).T
+            snl, snr, spl, spr, level = self.capture
+            ev = -self.chi - self.eg
+            et = np.maximum(ev[faces], ev[faces + 1]) + level
+            self.emission = sum(
+                sn * self.nc[j] * np.exp((et + self.chi[j]) / self.vt)
+                + sp * self.nv[j] * np.exp((ev[j] - et) / self.vt)
+                for j, sn, sp in ((faces, snl, spl), (faces + 1, snr, spr))
+            )
+        elif project.interface_s:
+            self.sheet[faces + 1] = project.interface_s / self.width[faces + 1]
         self.generation, self.incident = self.optics(project.spectrum)
         if project.generation_profile:
             depth, generation = np.asarray(project.generation_profile).T
@@ -200,7 +214,35 @@ class Device:
                 trap.tau_p * (n[mask] + self.ni[mask] * shift)
                 + trap.tau_n * (p[mask] + self.ni[mask] / shift)
             )
-        return n, p, jn, jp, excess * rate
+        rec = excess * rate
+        if self.project.interface_traps:
+            # Interpolate the carrier activities at the common face using the
+            # same half-cell drift resistances as the transport flux above.
+            i = self.faces
+            r = i + 1
+            wn = self.rn_l[i] * exprel(-a[i]) / n[i] / rn[i]
+            wp = self.rp_l[i] * exprel(a[i]) / p[i] / rp[i]
+            fn_face = fn[i] + np.log1p(wn * np.expm1(df[i]))
+            fp_face = fp[i] - np.log1p(wp * np.expm1(-dh[i]))
+            snl, snr, spl, spr, _ = self.capture
+            electrons = (
+                snl * n[i] * np.exp(a[i] + fn_face - fn[i])
+                + snr * n[r] * np.exp(-b[i] + fn_face - fn[r])
+            )
+            holes = (
+                spl * p[i] * np.exp(-a[i] + fp[i] - fp_face)
+                + spr * p[r] * np.exp(b[i] + fp[r] - fp_face)
+            )
+            # Shared trap occupancy. Use expm1 for exact equilibrium balance.
+            sheet = electrons * holes * -np.expm1(fp_face - fn_face) / (
+                electrons + holes + self.emission
+            )
+            # Split the sink by electron resistance. The face correction gives
+            # holes their own split (1-wp, wp) without losing a pair or charge.
+            rec[i] += (1 - wn) * sheet / self.width[i]
+            rec[r] += wn * sheet / self.width[r]
+            jp[i] += Q * (wn - wp) * sheet
+        return n, p, jn, jp, rec
 
     def residual(self, y, v, gen):
         u, fn, fp = y.reshape(-1, 3).T
