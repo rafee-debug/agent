@@ -1,0 +1,6 @@
+critic_event,utc,call,engine,rs_ohm_cm2,reference_validated,solcore_target_met,device_target_met,agreement,accepted_designs_json
+31,2026-12-14T11:19:29.812993+00:00,29,solcore,3.67,False,False,,,[]
+37,2026-12-14T11:19:52.513909+00:00,35,helioloop_device,3.67,True,False,False,True,[]
+43,2026-12-14T11:20:02.104587+00:00,41,solcore,1.94,True,False,,,[]
+49,2026-12-14T11:20:12.649221+00:00,47,solcore,1.56,True,True,,,[]
+55,2026-12-14T11:20:40.497741+00:00,53,helioloop_device,1.56,True,True,True,True,[1.56]

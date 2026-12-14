@@ -1,0 +1,9 @@
+call,result_event,started_utc,finished_utc,tool,arguments_json,curve,result_files
+8,11,2026-12-14T11:18:59.700585+00:00,2026-12-14T11:19:01.015614+00:00,literature,"{""provider"":""arxiv"",""query"":""perovskite tandem solar cells""}",,0
+15,18,2026-12-14T11:19:03.052871+00:00,2026-12-14T11:19:03.997868+00:00,web,"{""query"":""Mixed Sn Pb Perovskite Simulation Saygili open device definition exported J-Vs""}",,0
+22,25,2026-12-14T11:19:07.140676+00:00,2026-12-14T11:19:21.869390+00:00,materials,"{""formula"":""C10H53I30N17Pb5Sn5""}",,0
+29,30,2026-12-14T11:19:26.706565+00:00,2026-12-14T11:19:29.807898+00:00,solcore,"{""rs"":3.67}",calls/0029-solcore/curve.csv,2
+35,36,2026-12-14T11:19:36.221660+00:00,2026-12-14T11:19:52.509324+00:00,helioloop_device,"{""rs"":3.67}",calls/0035-helioloop_device/curve.csv,5
+41,42,2026-12-14T11:20:02.011511+00:00,2026-12-14T11:20:02.099068+00:00,solcore,"{""rs"":1.94}",calls/0041-solcore/curve.csv,2
+47,48,2026-12-14T11:20:12.545334+00:00,2026-12-14T11:20:12.636632+00:00,solcore,"{""rs"":1.56}",calls/0047-solcore/curve.csv,2
+53,54,2026-12-14T11:20:23.927106+00:00,2026-12-14T11:20:40.485425+00:00,helioloop_device,"{""rs"":1.56}",calls/0053-helioloop_device/curve.csv,5
