@@ -67,7 +67,11 @@ def export_tables(root, events, protocol):
                     tables["planner_options"].append(dict(
                         decision_event=n, utc=utc, model=body["model"], option=option,
                         selected=option == body["selected"], tool=action["tool"],
-                        rs_ohm_cm2=action["args"].get("rs"), arguments_json=canonical(action["args"])))
+                        rs_ohm_cm2=action["args"].get("rs"), arguments_json=canonical(action["args"]),
+                        **({"agent": body["agent"]} if "agent" in body else {})))
+            if kind == "query_format":
+                tables["query_formats"].append(dict(event=n, utc=utc, agent=body["agent"],
+                    tool=body["action"]["tool"], selected=body["selected"], query=body["query"]))
             if kind == "diagnostic" and body["restart_baseline"]:
                 solcore.clear()
             if kind not in {"tool_result", "tool_error"}:

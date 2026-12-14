@@ -227,7 +227,7 @@ def audit(events, result, p, base, target):
                     and float(summary["margin_pp"]) == metrics["pce_pct"]-target,
                     f"Critic or table at event {n}")
             if accepted:
-                require(all(result[k] == v for k, v in row.items() if k != "call"), "Final critic mismatch")
+                require(all(result[k] == v for k, v in row.items() if k not in ("call", "agent")), "Final critic mismatch")
             pending = None
     require(all(next(table, None) is None for table in (measurements, combined, native_samples, gates)),
             "Extra table rows")
