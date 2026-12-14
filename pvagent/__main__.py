@@ -17,7 +17,7 @@ from .agent import (candidates, diagnostic_candidates, record_diagnostic,
 from .critic import result_summary
 from .diagnostics import CONTROLS, SAMPLES, diagnose
 from .planner import Planner
-from .journal import Journal, verify_historical
+from .journal import DEVICE_CLI, DEVICE_REVISION, Journal, verify_historical
 from .next_protocol import load_next_protocol
 from .physics import LOCK, ROOT, check_inputs, digest, operating_points
 from .studies import load_study
@@ -95,9 +95,11 @@ def verify(journal, protocol):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("run", "verify", "lookup", "reference-tandem"):
+    for name in ("run", "verify", "archive", "lookup", "reference-tandem"):
         p = sub.add_parser(name)
         p.add_argument("--run-dir", required=True, type=Path)
+        if name == "archive":
+            p.add_argument("--output", type=Path, help="New ZIP path (default: <run-dir>.zip)")
         if name == "run":
             p.add_argument("--study", type=Path, help="Optional preregistered candidate catalog JSON")
             p.add_argument("--study-sha256", help="Hash of the frozen catalog including source deck hashes")
@@ -111,16 +113,25 @@ def main():
     except ValueError as exc:
         parser.error(str(exc))
     check_inputs()
-    if args.command == "verify" and not (args.run_dir/"journal.sqlite3").is_file():
+    if args.command in {"verify", "archive"} and not (args.run_dir/"journal.sqlite3").is_file():
         parser.error("Run journal missing")
+    if args.command == "archive":
+        from .archive import archive
+        try:
+            report = archive(args.run_dir, args.output, manifest()["inputs"])
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, indent=2))
+        return 0
     if args.command == "verify":
         journal = Journal(args.run_dir)
         try:
-            first = next(journal.events(), None)
+            recorded = next((p["inputs"] for _, _, k, p, *_ in journal.events() if k == "manifest"), None)
         finally:
             journal.db.close()
-        if first and first[2] == "manifest":
+        if recorded:
             historical = {
+                DEVICE_CLI: DEVICE_REVISION,
                 "31a2f8b72b93948f42e43b5615a5659fb7097a1e02c562ec44eb3d2fb4c7521b": "2e2fe411b03d45a3d998d5c728176eeb2e5d63df",
                 "ea9e0d042b016558cacae0e292628bf119764de8bc36b46d39a99ddf378c1d3b": "d197fc493968705d29244405b297368726416938",
                 "0f6900014c06285beccbcb41b57d6178d2bba6fe5925cf4bf62a66600eb16358": "207cf564d37ae6ad3fae58dabca4ad858a4ac525",
@@ -129,7 +140,7 @@ def main():
                 "9c2db3222c5b5bfd94009538a534e7343422f1a8d4eeaa416029b0c8ec7574ab":
                     "a4afac611f8884301ba1522815784936c6662071",
             }
-            revision = historical.get(first[3]["inputs"].get("pvagent/__main__.py"))
+            revision = historical.get(recorded.get("pvagent/__main__.py"))
             if revision:
                 return verify_historical(args.run_dir, "single", revision)
     args.run_dir.mkdir(parents=True, exist_ok=True)

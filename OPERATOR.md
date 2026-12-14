@@ -80,6 +80,27 @@ These probes cover the [locked Saygili reconstruction](device_simulator/VALIDATI
 
 An unresolved miss after four actions returns `REPRODUCTION_FAILED` with the original metric report and `human_review_required`. A failed solver call remains retryable as `BLOCKED`. After changing code, use a fresh run directory as required by the manifest lock. The previous journal remains independently verifiable.
 
+### Archive an accepted single-junction campaign
+
+From the repository root, run the following command in the project environment.
+
+```powershell
+python -m pvagent archive --run-dir runs/my-study
+```
+
+The default output is `runs/my-study.zip`. Use `--output exports/my-study.zip` to choose a different, unused file outside the run directory. The command copies the journal, result and journaled files into a temporary directory. It replays the recorded implementation and requires a final `TARGET_MET` with a critic-accepted design. It reads the saved study or next-run settings when present. No planner, network access or new simulations are needed.
+
+Use the checkout that ran the campaign. To re-export the [14 December screening](evidence/saygili-screening-20261214/), use a Git checkout with the original implementation at `d41d00c` in its history. Once the ZIP is built, neither verification command needs Git.
+
+Extract the ZIP into an empty directory. From that directory, run the first check with the Python 3.12 standard library and the second in the project environment.
+
+```powershell
+python -I -S verify_export.py
+python -B -m pvagent verify --run-dir evidence
+```
+
+Compare the journal head with the one recorded at export. Save the printed ZIP SHA-256 separately when sharing the package. The offline check verifies file hashes and the journal chain, compares the SQLite and JSONL records, recomputes the operating points from the raw curves and checks the two-engine decision. The second command replays the packaged critic. The `evidence/` directory contains the original solver outputs and response bodies, derived CSV tables and PNG/SVG figures. Call numbers refer to journal events. Optical profiles appear when the recorded projects supply them.
+
 ## Local dashboard
 
 From the checkout, use the same Python 3.12 environment as the campaign.

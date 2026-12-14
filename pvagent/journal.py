@@ -16,6 +16,10 @@ import requests
 
 from .physics import ROOT, digest
 
+# Last single-junction implementation before the archive command.
+DEVICE_CLI = "161bc1d0eb453e8fd8824c6731da5f9d61bcf94ea1ee4bcd9fd5f80a2b82f3da"
+DEVICE_REVISION = "d41d00c016158608c15271cf3d5d3e642ef884ed"
+
 
 def canonical(obj):
     return json.dumps(obj, sort_keys=True, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
@@ -89,9 +93,8 @@ class Journal:
         raise RuntimeError("HTTP attempts exhausted")
 
 
-def verify_historical(run_dir, version, revision):
-    """Use the published verifier and its original byte-pinned dependencies."""
-    module = "pvagent" if version == "single" else "pvagent.two_terminal"
+def historical_snapshot(destination, version, revision):
+    """Stage a trusted repository revision for replay or export."""
     paths = ["pvagent", "protocol", "requirements.lock",
              "reference" if version == "single" else "tandem-reference"]
     if version == "v1b":
@@ -99,13 +102,23 @@ def verify_historical(run_dir, version, revision):
     if revision in {"d197fc493968705d29244405b297368726416938",
                     "2e2fe411b03d45a3d998d5c728176eeb2e5d63df"}:
         paths.append("device_simulator/helioloop_device")
+    if revision == DEVICE_REVISION:
+        paths.extend(["device_simulator/helioloop_device", "device_simulator/examples/cds-cdte.json",
+                      "device_simulator/validation/data/perovskite/project.json",
+                      "device_simulator/validation/data/saygili-short-circuit.json"])
+    snapshot = subprocess.run(["git", "archive", "--format=zip", revision, *paths],
+                              cwd=ROOT, capture_output=True)
+    if snapshot.returncode:
+        raise ValueError(f"Historical {version} replay requires Git and commit {revision}")
+    with zipfile.ZipFile(io.BytesIO(snapshot.stdout)) as archive:
+        archive.extractall(destination)
+
+
+def verify_historical(run_dir, version, revision):
+    """Use the published verifier and its original byte-pinned dependencies."""
+    module = "pvagent" if version == "single" else "pvagent.two_terminal"
     with tempfile.TemporaryDirectory(prefix="helioloop_replay_") as tmp:
-        snapshot = subprocess.run(["git", "archive", "--format=zip", revision, *paths],
-                                  cwd=ROOT, capture_output=True)
-        if snapshot.returncode:
-            raise ValueError(f"Historical {version} replay requires Git and commit {revision}")
-        with zipfile.ZipFile(io.BytesIO(snapshot.stdout)) as archive:
-            archive.extractall(tmp)
+        historical_snapshot(tmp, version, revision)
         env = dict(os.environ)
         env.pop("PYTHONPATH", None)
         return subprocess.run([sys.executable, "-B", "-m", module, "verify",
