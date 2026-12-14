@@ -69,7 +69,7 @@ In a single-junction report, `reproduction` lists Solcore and `helioloop_device`
 
 ### Automatic baseline diagnostics
 
-A completed miss closes screening. The agent offers only the next untried check. The picker can return an action ID only. A missing device run or picker error leaves a single mandatory action. Each `diagnostic` journal event records a boolean result and field comparisons or a machine-readable error code. Resume skips completed checks.
+A critic-recorded baseline miss sends the campaign to the debugging role and closes screening. The role offers the remaining checks as action IDs, one execution at a time. When the device run is missing or the picker is unavailable, code runs the first remaining check. Each `diagnostic` event records a boolean result and field comparisons or a machine-readable error code. Resume skips completed checks.
 
 1. `deck_parameters` compares the locked definition with the parsed fields and projected layers, traps, contacts and interfaces.
 2. `units_and_exponents` checks unit labels, converts simulator values back to SI and records the signed base-ten logarithm of each nonzero magnitude ratio.
@@ -126,7 +126,7 @@ python -m pvagent lookup --run-dir runs/material nomad C10H53I30N17Pb5Sn5
 python -m pvagent lookup --run-dir runs/web web "open SCAPS mixed tin lead perovskite device definitions"
 ```
 
-Each `journal.sqlite3` contains an `events` table ordered by `n`. Requests, responses, decisions and results have individual entries. The response bytes live under `http/` and each simulation writes into a fresh `calls/` directory. The hash chain and per-file hashes support integrity checking against the recorded head. Results are committed one call at a time. After an interruption a completed result can be reused, while an unfinished call is visible and may be repeated in a new call directory.
+Each `journal.sqlite3` contains an `events` table ordered by `n`. The literature, simulation, critic and debugging roles hand off through those entries. Requests, responses, role-specific choices, results and verdicts have individual entries. The response bytes live under `http/` and each simulation writes into a fresh `calls/` directory. The hash chain and per-file hashes support integrity checking against the recorded head. Results are committed one call at a time. After an interruption a completed result can be reused, while an unfinished call is visible and may be repeated in a new call directory.
 
 **For a master's defense.** Use the archived run to demonstrate evidence retrieval, gate enforcement, and independent numerical replay. For a research comparison, preregister whole held-out devices, an error metric for each observable, and a fixed evaluation budget. Compare the agent's search decisions against a parameter sweep or physics-based search under that same budget. Report failed reproductions, engine disagreements and infeasible targets alongside successes. The present run establishes one working screening calculation and one ideal tandem reference. It supplies no estimate of predictive accuracy across a device population or of the benefit of the LLM over a simpler optimizer.
 

@@ -179,10 +179,9 @@ class TestBaselineDiagnostics(unittest.TestCase):
     def events(self, kind):
         return [row for _, _, k, row, *_ in self.journal.events() if k == kind]
 
-    def test_miss_diagnosed_immediately_in_order_once_then_human_review(self):
+    def test_miss_diagnosed_in_selected_order_once_then_human_review(self):
         self.result("solcore")
-        self.planner.pick.side_effect = lambda _, choices, messages: next(
-            k for k, a in choices.items() if a["tool"] in ("helioloop_device", "diagnose"))
+        self.planner.pick.side_effect = lambda _, choices, messages: next(reversed(choices))
         with patch("pvagent.agent.run_tool", side_effect=lambda *_: self.result("helioloop_device", miss=True)) as solver:
             for _ in range(2):
                 report = run(self.journal, P, self.planner)
@@ -193,23 +192,56 @@ class TestBaselineDiagnostics(unittest.TestCase):
                 self.assertFalse(report["reference_validated"])
             solver.assert_called_once()
         checks = self.events("diagnostic")
-        self.assertEqual([r["check"] for r in checks], [
-            "deck_parameters", "units_and_exponents", "interface_recombination", "optical_generation"])
+        selected_checks = list(reversed(CHECKS))
+        self.assertEqual([r["check"] for r in checks], selected_checks)
         self.assertEqual(report["diagnostics"], checks)
         self.assertEqual(diagnostic_candidates(checks), [])
         self.assertEqual(self.planner.pick.call_count, 5)
-        for event, invocation in zip(checks, self.planner.pick.call_args_list[1:]):
+        for i, (event, invocation) in enumerate(zip(checks, self.planner.pick.call_args_list[1:])):
             self.assertIs(type(event["passed"]), bool)
             self.assertTrue(event["observations"])
             self.assertFalse(event["restart_baseline"])
             _, choices, messages = invocation.args
-            self.assertEqual(choices, {"A1": {"tool": "diagnose", "args": {"check": event["check"]}}})
-            self.assertEqual(json.loads(messages[1]["content"]), {"admissible_calls": choices})
+            self.assertEqual([a["args"]["check"] for a in choices.values()], list(CHECKS)[:4-i])
+            self.assertTrue(all(a["tool"] == "diagnose" for a in choices.values()))
+            context = json.loads(messages[1]["content"])
+            self.assertEqual(context["admissible_calls"], choices)
+            self.assertEqual([d["check"] for d in context["prior_checks"]], selected_checks[:i])
+        self.assertEqual([d["agent"] for d in self.events("decision")], ["simulation"] + ["debugging"] * 4)
+        self.assertEqual(len(self.events("critic")), 2)
         self.journal.verify()
+
+    def test_committed_simulation_is_judged_on_resume_without_running_again(self):
+        def pick(journal, options, messages):
+            next_action = options["A1"]
+            if next_action["args"].get("rs") != BASE:
+                raise ValueError("Stop before screening")
+            return "A1"
+
+        self.planner.pick.side_effect = pick
+        original_log = self.journal.log
+
+        def interrupt(kind, row):
+            if kind == "critic":
+                raise RuntimeError("Interrupted before the verdict was committed")
+            return original_log(kind, row)
+
+        def simulate(journal, action, protocol):
+            return self.result(action["tool"])
+
+        with patch("pvagent.agent.run_tool", side_effect=simulate) as solver:
+            with patch.object(self.journal, "log", side_effect=interrupt):
+                with self.assertRaisesRegex(RuntimeError, "Interrupted before the verdict"):
+                    run(self.journal, P, self.planner)
+            self.assertEqual(solver.call_count, 1)
+            report = run(self.journal, P, self.planner)
+            self.assertEqual([c.args[1]["tool"] for c in solver.call_args_list], ["solcore", "helioloop_device"])
+        self.assertEqual([c["reference_validated"] for c in self.events("critic")], [False, True])
+        self.assertEqual(report["status"], "BLOCKED")
 
     def test_missing_passed_and_candidate_miss_never_start_diagnostics(self):
         self.planner.pick.side_effect = ValueError("stop here")
-        with patch("pvagent.agent.diagnose") as probe:
+        with patch("pvagent.lab.diagnose") as probe:
             self.result("solcore")
             run(self.journal, P, self.planner)
             self.result("helioloop_device")
@@ -261,7 +293,7 @@ class TestBaselineDiagnostics(unittest.TestCase):
         with patch("pvagent.agent.run_tool", side_effect=simulate):
             report = run(self.journal, P, self.planner)
         self.assertEqual(calls, [("solcore", BASE), ("helioloop_device", BASE)])
-        self.assertEqual([r["reference_validated"] for r in self.events("critic")], [False, True])
+        self.assertEqual([r["reference_validated"] for r in self.events("critic")], [False, False, True])
         self.assertTrue(any(a["tool"] == "solcore" and a["args"]["rs"] < BASE for a in screens))
         self.assertTrue(report["reference_validated"])
         self.assertEqual(len(report["measurements"]), 2)
@@ -280,7 +312,7 @@ class TestBaselineDiagnostics(unittest.TestCase):
                     "restart_baseline": check == "units_and_exponents"}
         def simulate(journal, action, protocol):
             return self.result(action["tool"], miss=action["tool"] == "helioloop_device")
-        with patch("pvagent.agent.diagnose", side_effect=probe), \
+        with patch("pvagent.lab.diagnose", side_effect=probe), \
                 patch("pvagent.agent.run_tool", side_effect=simulate) as solver:
             report = run(self.journal, P, self.planner)
             run(self.journal, P, self.planner)

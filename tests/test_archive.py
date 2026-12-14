@@ -110,6 +110,14 @@ class TestCampaignArchive(unittest.TestCase):
             journal.log("campaign", {"protocol_hash": digest(LOCK), "study_sha256": digest(study)})
             result = run(journal, protocol, planner)
             self.assertEqual(result["accepted_designs"], ["candidate-a"])
+            events = list(journal.events())
+            self.assertEqual([r["agent"] for _, _, k, r, *_ in events if k == "decision"],
+                             ["literature", "simulation", "simulation", "simulation", "simulation"])
+            for index, (_, _, kind, row, *_) in enumerate(events[:-1]):
+                if kind == "tool_result" and row["tool"] in {"solcore", "helioloop_device"}:
+                    _, _, next_kind, verdict, *_ = events[index+1]
+                    self.assertEqual((next_kind, verdict["agent"], verdict["call"]),
+                                     ("critic", "critic", row["call"]))
             return journal.verify()
 
     def test_portable_catalog_and_rehashed_table_tamper(self):

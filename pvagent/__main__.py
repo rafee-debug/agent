@@ -12,12 +12,11 @@ from pathlib import Path
 import numpy as np
 from filelock import FileLock
 
-from .agent import (candidates, diagnostic_candidates, record_diagnostic,
-                    reproduction_failure, run, run_tool)
-from .critic import result_summary
+from .agent import SIMULATION_TOOLS, menu, query_options, run, run_tool
 from .diagnostics import CONTROLS, SAMPLES, diagnose
 from .planner import Planner
-from .journal import DEVICE_CLI, DEVICE_REVISION, Journal, verify_historical
+from .journal import SINGLE_REPLAY_REVISIONS, Journal, verify_historical
+from .lab import Evidence
 from .next_protocol import load_next_protocol
 from .physics import LOCK, ROOT, check_inputs, digest, operating_points
 from .studies import load_study
@@ -35,61 +34,93 @@ def manifest():
             "packages": {d.metadata["Name"]: d.version for d in md.distributions()}}
 
 
+def verify_curve(journal, row, protocol):
+    path = journal.root/row["output"]["curve"]
+    if row["output"]["curve"] not in row["files"]:
+        raise ValueError("Curve missing from journal file hashes")
+    curve = np.loadtxt(path, delimiter=",", skiprows=1).T
+    if row["tool"] == "helioloop_device":
+        native = json.loads((path.parent/"native.json").read_bytes())
+        sign = row["output"]["bias_sign"]
+        raw = np.array([np.asarray(native["terminal_voltage_V"])*sign,
+                        np.asarray(native["current_density_A_cm2"])*(-1000*sign)])
+        if not np.allclose(raw, curve, atol=1e-12, rtol=0):
+            raise ValueError("Device export differs from normalized J-V curve")
+    metrics = operating_points(*curve, incident=protocol["incident_W_m2"])
+    for k, value in metrics.items():
+        if not abs(value - row["output"]["metrics"][k]) <= 1e-9:
+            raise ValueError(f"Independent replay disagrees on {k}")
+    row["output"]["metrics"] = metrics
+
+
 def verify(journal, protocol):
     head = journal.verify()
-    history = []
-    diagnostics = []
-    saved = None
-    for _, _, kind, row, *_ in journal.events():
+    evidence = Evidence(protocol)
+    lab_started = blocked = False
+    selected = query = active_call = saved = None
+    for n, _, kind, row, *_ in journal.events():
         if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
             raise ValueError("Implementation or reference changed since this run")
-        if kind == "tool_result":
-            if row["tool"] in {"solcore", "helioloop_device", "tandem_reference"}:
-                if row["tool"] != "tandem_reference" and {k: row[k] for k in ("tool","args")} not in candidates(history, protocol):
-                    raise ValueError("Simulation preceded its evidence or validation gate")
-                path = journal.root/row["output"]["curve"]
-                curve = np.loadtxt(path, delimiter=",", skiprows=1).T
-                if row["tool"] == "helioloop_device":
-                    native = json.loads((path.parent/"native.json").read_bytes())
-                    sign = row["output"]["bias_sign"]
-                    raw = np.array([np.asarray(native["terminal_voltage_V"])*sign,
-                                    np.asarray(native["current_density_A_cm2"])*(-1000*sign)])
-                    if not np.allclose(raw, curve, atol=1e-12, rtol=0):
-                        raise ValueError("Device export differs from normalized J-V curve")
-                metrics = operating_points(*curve, incident=protocol["incident_W_m2"])
-                for k, v in metrics.items():
-                    if abs(v-row["output"]["metrics"][k]) > 1e-9:
-                        raise ValueError(f"Independent replay disagrees on {k}")
-                row["output"]["metrics"] = metrics
-            history.append(row)
-        if kind == "critic" and {k:v for k,v in row.items() if k != "call"} != result_summary(history, protocol):
-            raise ValueError("Archived critic decision differs from replay")
+        if kind == "lab_start":
+            lab_started, blocked = True, False
+            selected = query = active_call = None
+        if kind == "planner_error" and lab_started:
+            role, _, _ = evidence.route()
+            blocked = row.get("agent") == role and role in {"literature", "simulation"} and "phase" not in row
+        if kind == "decision":
+            role, options, _ = evidence.route()
+            choices = menu(options)
+            if (not lab_started or blocked or selected is not None or active_call is not None
+                    or row["agent"] != role or row["menu"] != choices
+                    or not choices or choices.get(row["selected"]) != row["action"]):
+                raise ValueError("Decision outside the role's admissible menu")
+            selected, query = row["action"], None
+        if kind == "query_format":
+            if (selected is None or query is not None or row["agent"] != "literature" or selected != row["action"]
+                    or query_options(selected).get(row["selected"]) != row["query"] or row["query"] is None):
+                raise ValueError("Query format outside the selected lookup")
+            query = row["query"]
+        if kind == "tool_call":
+            if active_call is not None or (lab_started and (
+                    row != selected or row["tool"] == "diagnose" or bool(query_options(row)) != (query is not None))):
+                raise ValueError("Tool call without a matching role decision")
+            active_call = (n, row)
+            selected = query = None
+        if kind in {"tool_result", "tool_error"}:
+            action = {k: row[k] for k in ("tool", "args")}
+            if active_call != (row["call"], action):
+                raise ValueError("Tool result without a matching call")
+            active_call = None
+            if kind == "tool_result" and row["tool"] in SIMULATION_TOOLS:
+                verify_curve(journal, row, protocol)
         if kind == "diagnostic":
-            menu = diagnostic_candidates(diagnostics)
-            if (not reproduction_failure(result_summary(history, protocol)["reproduction"])
-                    or not menu or row != diagnose(menu[0]["args"]["check"], journal.root, protocol, history)):
+            role, options, _ = evidence.route()
+            action = {"tool": "diagnose", "args": {"check": row["check"]}}
+            if (role != "debugging" or action != selected or action not in options
+                    or row != diagnose(row["check"], journal.root, protocol, evidence.results)):
                 raise ValueError("Unexpected diagnostic or inconsistent observation")
-            record_diagnostic(history, diagnostics, row)
+            selected = None
         if kind == "run_status":
-            if row["status"] != "REFERENCE_ONLY":
-                verdict = result_summary(history, protocol)
-                missed = bool(reproduction_failure(verdict["reproduction"]))
-                if (row.get("diagnostics", []) != diagnostics
-                        or missed != (row["status"] == "REPRODUCTION_FAILED")
-                        or (missed and diagnostic_candidates(diagnostics))
-                        or any(row[k] != v for k, v in verdict.items())):
-                    raise ValueError("Inconsistent baseline status or incomplete diagnostics")
+            if active_call is not None or selected is not None:
+                raise ValueError("Campaign ended with an unfinished action")
+            if row["status"] == "REFERENCE_ONLY":
+                if (lab_started or len(evidence.results) != 1 or evidence.results[0]["tool"] != "tandem_reference"
+                        or row["output"] != evidence.results[0]["output"]):
+                    raise ValueError("Reference study evidence mismatch")
+            else:
+                _, _, status = evidence.route()
+                if blocked:
+                    status = "BLOCKED"
+                if not lab_started or status is None or row != evidence.report(status):
+                    raise ValueError("Inconsistent campaign status or incomplete diagnostics")
             saved = row
-    verdict = result_summary(history, protocol)
-    if saved and saved["status"] == "REFERENCE_ONLY":
-        if len(history) != 1 or history[0]["tool"] != "tandem_reference" or saved["output"] != history[0]["output"]:
-            raise ValueError("Reference study evidence mismatch")
-    if saved is None or bool(verdict["accepted_designs"]) != (saved["status"] == "TARGET_MET"):
-        raise ValueError("Incomplete run or inconsistent completion claim")
+        evidence.apply(kind, row)
+    if saved is None or kind != "run_status":
+        raise ValueError("Incomplete run")
     if json.loads((journal.root/"result.json").read_bytes()) != saved:
         raise ValueError("Summary file differs from the logged status")
     return {"verified": True, "journal_head": head, "status": saved["status"],
-            "accepted_designs": verdict["accepted_designs"], "tool_results": len(history)}
+            "accepted_designs": evidence.verdict["accepted_designs"], "tool_results": len(evidence.results)}
 
 
 def main():
@@ -131,7 +162,7 @@ def main():
             journal.db.close()
         if recorded:
             historical = {
-                DEVICE_CLI: DEVICE_REVISION,
+                **SINGLE_REPLAY_REVISIONS,
                 "31a2f8b72b93948f42e43b5615a5659fb7097a1e02c562ec44eb3d2fb4c7521b": "2e2fe411b03d45a3d998d5c728176eeb2e5d63df",
                 "ea9e0d042b016558cacae0e292628bf119764de8bc36b46d39a99ddf378c1d3b": "d197fc493968705d29244405b297368726416938",
                 "0f6900014c06285beccbcb41b57d6178d2bba6fe5925cf4bf62a66600eb16358": "207cf564d37ae6ad3fae58dabca4ad858a4ac525",
@@ -185,10 +216,11 @@ def main():
                     if any(k == "lookup_session" or (k == "run_status" and p["status"] == "REFERENCE_ONLY")
                            for _,_,k,p,*_ in j.events()):
                         parser.error("Use a separate run directory for the campaign")
-                    try:
-                        planner.check_endpoint(j)
-                    except ValueError as exc:
-                        parser.error(str(exc))
+                    if not any(kind == "lab_start" for _, _, kind, *_ in j.events()):
+                        try:
+                            planner.check_endpoint(j)
+                        except ValueError as exc:
+                            parser.error(str(exc))
                     j.log("campaign", {"model": planner.model,"endpoint": planner.endpoint,
                                       "secondary_engine": "helioloop_device", "protocol_hash": digest(LOCK),
                                       "study_sha256": protocol.get("study_sha256"),

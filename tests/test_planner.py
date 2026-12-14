@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import requests
 
 from pvagent import __main__ as cli
-from pvagent.agent import decide
+from pvagent.agent import call, decide, format_query
 from pvagent.journal import Journal
 from pvagent.planner import Planner
 
@@ -55,6 +55,21 @@ class PlannerTests(unittest.TestCase):
             "properties": {"action": {"type": "string", "enum": ["A1", "A2"]}},
             "required": ["action"], "additionalProperties": False}}})
         self.assertEqual(journal.log.call_args.args[1]["action"], choice)
+
+    def test_query_formatting_cannot_change_locked_identifiers_or_add_terms(self):
+        planner = Mock()
+        journal = Mock()
+        self.assertIsNone(format_query(journal, call("materials", formula="CsI3Pb"), planner))
+        self.assertIsNone(format_query(journal, call("literature", query="DOI:10.1039/D5DT02879E"), planner))
+        planner.pick.assert_not_called()
+
+        query = "perovskite silicon tandem current matching"
+        action = call("web", query=query)
+        planner.pick.return_value = "tail_phrase"
+        self.assertEqual(format_query(journal, action, planner), 'perovskite silicon tandem "current matching"')
+        self.assertEqual(journal.log.call_args.args[1]["action"], action)
+        planner.pick.return_value = "invented topic"
+        self.assertEqual(format_query(journal, action, planner), query)
 
     def test_startup_probe_requires_an_authenticated_valid_selection(self):
         with patch.dict(os.environ, ENV):

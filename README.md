@@ -4,7 +4,7 @@
 
 Design a multilayer cell, run a one-dimensional drift–diffusion simulation and inspect its electrical and optical response in a desktop application or from Python. The simulator has its own installation, example projects, reference measurements and native build workflow. [Install and run the simulator](device_simulator/README.md) · [Numerical validation](device_simulator/VALIDATION.md) · [Capability matrix](device_simulator/PARITY.md)
 
-HelioLoop is a single research agent for computational photovoltaic device screening. Its first study asks whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device can raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The delivered run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
+HelioLoop is a computational photovoltaic research lab with separate literature, simulation, critic and debugging roles. Its first study asks whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device can raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The delivered run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
 
 [Research results and J–V curves](RESULTS.md) · [Physics and operator guide](OPERATOR.md) · [Frozen benchmark](protocol/benchmark.json) · [Machine-readable result](evidence/contact-study/result.json)
 
@@ -69,7 +69,7 @@ The two contact studies should replay as `TARGET_MET`. The tandem calculation sh
 
 ## How the agent works
 
-One LangGraph node asks the local language model to choose from callable tools and admissible design proposals. Another executes the chosen call and returns its observation to the model. The graph cycles until the deterministic critic accepts a design or a recorded external or numerical condition prevents further progress. The model has no completion tool. Query order, resistance proposals, and the number of trials can vary. [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+The single-junction campaign runs four role-specific nodes. The literature node retrieves data, the simulation node calls Solcore or HelioLoop Device, the critic computes the numerical verdict, and the debugging node runs fixed baseline checks. Each node reads structured events from SQLite and writes its own result to the journal. The model selects from the active role's admissible menu and can choose the formatting of keyword queries. Exact DOIs and material formulas come from code. The critic compares the locked numbers without a model call. [Lab workflow](pvagent/lab.py) · [Numerical critic](pvagent/critic.py)
 
 | Capability | Implementation and evidence |
 |---|---|
@@ -82,7 +82,7 @@ One LangGraph node asks the local language model to choose from callable tools a
 
 Read the [Solcore solver documentation](https://docs.solcore.solar/en/latest/Solvers/solving_solar_cells.html), [pyscaps API examples](https://pypi.org/project/pyscaps/), [NOMAD API](https://nomad-lab.eu/prod/v1/api/v1/extensions/docs), [arXiv API](https://info.arxiv.org/help/api/index.html), [Semantic Scholar API](https://www.semanticscholar.org/product/api) and [Exa MCP implementation](https://github.com/exa-labs/exa-mcp-server).
 
-`TARGET_MET` is the only successful campaign status. A baseline miss suspends screening and starts [four ordered checks](OPERATOR.md#automatic-baseline-diagnostics). A corrected projection requires fresh baselines. An unresolved miss produces `REPRODUCTION_FAILED` for human review. An unavailable required tool can produce `BLOCKED`, which is retryable. A finished search space with no qualifying design produces `SEARCH_EXHAUSTED`. The default resolution is 0.01 Ω·cm² across a finite interval. These outcomes preserve the numerical target.
+`TARGET_MET` is the only successful campaign status. A baseline miss suspends screening and starts [a fixed menu of four checks](OPERATOR.md#automatic-baseline-diagnostics). A corrected projection requires fresh baselines. An unresolved miss produces `REPRODUCTION_FAILED` for human review. An unavailable required tool can produce `BLOCKED`, which is retryable. A finished search space with no qualifying design produces `SEARCH_EXHAUSTED`. The default resolution is 0.01 Ω·cm² across a finite interval. These outcomes preserve the numerical target.
 
 ## Architecture precedents
 
@@ -90,7 +90,7 @@ Read the [Solcore solver documentation](https://docs.solcore.solar/en/latest/Sol
 |---|---|
 | **PeroMAS** | The authors bring published evidence, domain tools, simulation and analysis into a perovskite research loop. HelioLoop gives one planner access to those computational functions and stores returned evidence between decisions. [Wang et al., KDD 2026](https://doi.org/10.1145/3770855.3818858) |
 | **OSCAgent** | A planner, generator and experimenter retrieve earlier candidates and feed evaluations into later proposals in organic photovoltaics. HelioLoop's resistance proposals use the latest simulated maximum-power current and efficiency shortfall. [Hu et al., arXiv](https://arxiv.org/abs/2602.04510) |
-| **TeLLAgent** | A supervisor and executor handle planning and structured tool invocation in a system demonstrated on organic materials. Here one model chooses an action identifier. Code resolves the arguments, checks admissibility and executes the solver. [Sun et al., Chemical Science 2026](https://doi.org/10.1039/D5SC09883A) |
+| **TeLLAgent** | A supervisor and executor handle planning and structured tool invocation in a system demonstrated on organic materials. Here the active role asks the model to choose an action identifier. Code resolves the arguments, checks admissibility and executes the solver. [Sun et al., Chemical Science 2026](https://doi.org/10.1039/D5SC09883A) |
 | **Guo et al.** | The authors coupled four agents with evidence on absorbers, transport materials and interfaces, then characterized the devices experimentally. HelioLoop keeps absorber identity, interface assumptions and the tested terminal-loss change explicit. Stability or durability would require their own evidence. [Science 2026](https://doi.org/10.1126/science.aef1620) |
 
 ## Additional studies
