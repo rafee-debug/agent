@@ -1,5 +1,7 @@
 # HelioLoop
 
+[Run the single-junction research campaign in one Jupyter cell](notebooks/README.md) with a hosted Linux CPU runtime, your planner endpoint and the bundled study or a preregistered catalog. Accepted runs produce a verified evidence ZIP.
+
 ## HelioLoop Device Simulator
 
 Design a multilayer cell, run a one-dimensional drift–diffusion simulation and inspect its electrical and optical response in a desktop application or from Python. The simulator has its own installation, example projects, reference measurements and native build workflow. [Install and run the simulator](device_simulator/README.md) · [Numerical validation](device_simulator/VALIDATION.md) · [Capability matrix](device_simulator/PARITY.md)
