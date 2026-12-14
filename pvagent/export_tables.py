@@ -55,6 +55,19 @@ def export_tables(root, events, protocol):
         curves.writerow(["call", "engine", "rs_ohm_cm2", "case", "sample",
                          "voltage_V", "delivered_mA_cm2", "power_mW_cm2"])
         for n, utc, kind, body, *_ in events:
+            if kind in {"discovery_result", "discovery_error"}:
+                start, request = records[body["call"]]
+                output = body.get("output", {})
+                tables["source_searches"].append(dict(
+                    call=body["call"], result_event=n, started_utc=start, finished_utc=utc,
+                    tool=request["tool"], arguments_json=canonical(request["args"]),
+                    provider=output.get("provider"), error=body.get("error_type")))
+            if kind == "protocol_proposal":
+                for i, paper in enumerate(body["candidates"]):
+                    tables["references"].append(dict(
+                        proposal_event=n, choice=i, source_event=paper["source_event"],
+                        doi=paper["doi"], title=paper["title"],
+                        model=paper["model"], runnable=paper["runnable"], **paper["published"]))
             if kind == "http_response":
                 request = records[body["request"]][1]
                 for path, sha in body["files"].items():

@@ -16,8 +16,9 @@ from .agent import (candidates, diagnostic_candidates, record_diagnostic,
                     reproduction_failure, run, run_tool)
 from .critic import result_summary
 from .diagnostics import CONTROLS, SAMPLES, diagnose
-from .planner import Planner
-from .journal import DEVICE_CLI, DEVICE_REVISION, Journal, verify_historical
+from .planner import FixedPicker, Planner
+from .journal import (ARCHIVE_CLI, ARCHIVE_REVISION, DEVICE_CLI, DEVICE_REVISION,
+                      Journal, verify_historical)
 from .next_protocol import load_next_protocol
 from .physics import LOCK, ROOT, check_inputs, digest, operating_points
 from .studies import load_study
@@ -36,11 +37,16 @@ def manifest():
 
 
 def verify(journal, protocol):
+    from .trace import TeamTrace
     head = journal.verify()
     history = []
     diagnostics = []
     saved = None
-    for _, _, kind, row, *_ in journal.events():
+    team = journal.latest("role_request")[0] or journal.latest("campaign")[2].get("team_version")
+    trace = TeamTrace() if team else None
+    for n, _, kind, row, *_ in journal.events():
+        if trace:
+            trace.check(n, kind, row, history, diagnostics, protocol)
         if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
             raise ValueError("Implementation or reference changed since this run")
         if kind == "tool_result":
@@ -48,6 +54,9 @@ def verify(journal, protocol):
                 if row["tool"] != "tandem_reference" and {k: row[k] for k in ("tool","args")} not in candidates(history, protocol):
                     raise ValueError("Simulation preceded its evidence or validation gate")
                 path = journal.root/row["output"]["curve"]
+                if "next_protocol_sha256" in protocol and "catalog" in protocol and row["tool"] != "tandem_reference":
+                    from .device_record import check_inputs_used
+                    check_inputs_used(row, path, protocol["catalog"][row["args"]["case"]])
                 curve = np.loadtxt(path, delimiter=",", skiprows=1).T
                 if row["tool"] == "helioloop_device":
                     native = json.loads((path.parent/"native.json").read_bytes())
@@ -95,11 +104,13 @@ def verify(journal, protocol):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("run", "verify", "archive", "lookup", "reference-tandem"):
+    for name in ("run", "discover", "verify", "archive", "lookup", "reference-tandem"):
         p = sub.add_parser(name)
         p.add_argument("--run-dir", required=True, type=Path)
         if name == "archive":
             p.add_argument("--output", type=Path, help="New ZIP path (default: <run-dir>.zip)")
+        if name == "discover":
+            p.add_argument("--topic", required=True, help="Research question for human review")
         if name == "run":
             p.add_argument("--study", type=Path, help="Optional preregistered candidate catalog JSON")
             p.add_argument("--study-sha256", help="Hash of the frozen catalog including source deck hashes")
@@ -108,10 +119,6 @@ def main():
             p.add_argument("provider", choices=["arxiv", "semantic_scholar", "nomad", "web", "citations", "references"])
             p.add_argument("query")
     args = parser.parse_args()
-    try:
-        planner = Planner.from_env() if args.command == "run" else None
-    except ValueError as exc:
-        parser.error(str(exc))
     check_inputs()
     if args.command in {"verify", "archive"} and not (args.run_dir/"journal.sqlite3").is_file():
         parser.error("Run journal missing")
@@ -132,6 +139,7 @@ def main():
         if recorded:
             historical = {
                 DEVICE_CLI: DEVICE_REVISION,
+                ARCHIVE_CLI: ARCHIVE_REVISION,
                 "31a2f8b72b93948f42e43b5615a5659fb7097a1e02c562ec44eb3d2fb4c7521b": "2e2fe411b03d45a3d998d5c728176eeb2e5d63df",
                 "ea9e0d042b016558cacae0e292628bf119764de8bc36b46d39a99ddf378c1d3b": "d197fc493968705d29244405b297368726416938",
                 "0f6900014c06285beccbcb41b57d6178d2bba6fe5925cf4bf62a66600eb16358": "207cf564d37ae6ad3fae58dabca4ad858a4ac525",
@@ -147,6 +155,31 @@ def main():
     with FileLock(str(args.run_dir/".run.lock"), timeout=1):
         j = Journal(args.run_dir)
         try:
+            from .review import protect_intake, submit
+            if args.command == "discover":
+                try:
+                    proposal = submit(j, args.topic, manifest()["inputs"])
+                except ValueError as exc:
+                    parser.error(str(exc))
+                print(json.dumps(proposal, indent=2))
+                return 0
+            topic = j.latest("topic")[0]
+            if topic:
+                try:
+                    protect_intake(j, args, manifest()["inputs"])
+                except ValueError as exc:
+                    parser.error(str(exc))
+            if args.command == "run":
+                if j.latest()[1] == "run_status" and j.latest()[2].get("handoff") == "archivist":
+                    from .archivist import Archivist
+                    Archivist().step(j, None)
+                    print(json.dumps(j.latest()[2], indent=2))
+                    return 0
+                try:
+                    keys = ("LLM_API_URL", "LLM_MODEL_NAME", "LLM_API_KEY")
+                    planner = FixedPicker() if topic and not any(os.getenv(k) for k in keys) else Planner.from_env()
+                except ValueError as exc:
+                    parser.error(str(exc))
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
             if args.command in {"run", "verify"}:
                 protocol = load_next_protocol(j, protocol, getattr(args, "next_protocol", None))
@@ -190,6 +223,7 @@ def main():
                     except ValueError as exc:
                         parser.error(str(exc))
                     j.log("campaign", {"model": planner.model,"endpoint": planner.endpoint,
+                                      "auto_archive": True, "team_version": 1,
                                       "secondary_engine": "helioloop_device", "protocol_hash": digest(LOCK),
                                       "study_sha256": protocol.get("study_sha256"),
                                       "next_protocol_sha256": protocol.get("next_protocol_sha256"),

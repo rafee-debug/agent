@@ -111,9 +111,30 @@ python dashboard.py
 
 Open [the local dashboard](http://127.0.0.1:8765). Use the run selector to view saved verdicts, engine labels, diagnostics, accepted designs and the last journal entry. It reads `evidence/` and `runs/` and links to the research write-up.
 
+### Start with a question
+
+1. Enter a question such as “How does series resistance affect mixed tin–lead perovskite cells?” and select **Find references**. Discovery sends the question to public search services. The Research Lead records literature, web, dataset, citation and material searches with raw HTTP responses. Failed requests stay visible. The run stops at review, before any target lock or simulation.
+2. Inspect the DOI links, source events, Voc, Jsc, fill factor and efficiency. Explicit labels and units are required for extraction from abstracts. Conflicting values remain unresolved. A composition match alone cannot identify a device. A paper without matching solver inputs appears under **References needing more evidence**.
+3. Select a reference and review the efficiency target and absolute tolerances. You can tighten the limits. Tick the confirmation box and select **Lock protocol and start campaign**. The confirmation binds the selected source and settings to the hash of the reviewed proposal. An old or already submitted form cannot start a different campaign.
+4. The Director schedules both baseline checks, diagnostics when required, then screening if reproduction passes. A qualifying Solcore prediction requires an independent same-design device check. Only a critic-accepted campaign produces a **Download verified evidence ZIP** link. A failed reproduction, blocked run or exhausted search retains the journal and decision for inspection.
+
+The dashboard uses the configured action picker for a reviewed campaign. With all three planner settings empty, reviewed topics use a fixed priority order over the same admissible menus. The original direct run and lookup commands remain available. Discovery alone can also be started with `python -m pvagent discover --run-dir runs/question --topic "your question"`. Open that run in the dashboard to review it.
+
+### Published device inputs
+
+The bundled reference uses its pinned deck and J–V export. For a different reference, the Research Lead can match an indexed DOI to a Zenodo dataset with a related publication identifier and a `pv-device.json` file. It also indexes `studies/*/pv-device.json` locally. Each record uses `format` set to `pv-device-v1`, `reference_doi`, `title`, `composition`, `hill_formula`, `spectrum` set to `AM1.5G`, `incident_W_m2` set to 1000, the simulator's exported `project` object at 300 K, `device_bias_sign` of +1 or −1, `two_diode_SI` with `n1`, `n2`, `jsc`, `R_shunt`, `j01`, `j02`, and an array of candidate `series_resistances_ohm_cm2`. The optional `published` object uses `voc_V`, `jsc_mA_cm2`, `ff_pct` and `pce_pct`. The solver inputs must describe the same experimental or simulated reference.
+
+Alternatively, use **Add published inputs for a reference** to supply cited model inputs during review. Enter the four published values from one table if extraction was incomplete. The system checks the input structure and one-sun power identity and offers an updated proposal. This step leaves the target unlocked. Never substitute the bundled model for an unrelated paper. When an appropriate model is unavailable the run stays at `NEEDS_EVIDENCE`. Deck-specific diagnostics report `not_published_projection` for other native projects and do not trigger a retry.
+
+### Campaign files
+
+The SQLite journal tracks `topic`, source calls and results, `protocol_proposal`, `human_confirmation`, `next_protocol_lock`, role requests and replies. `result.json` mirrors the terminal `run_status`. The last accepted event hands off to the Archivist. The ZIP appears at `runs/archives/<run-name>.zip` with the export receipt in `<run-dir>/archive.json`. The receipt is written after the evidence is sealed so it cannot change the journal head. Use the [two replay checks](#archive-an-accepted-single-junction-campaign) on the extracted files.
+
+### Direct runs against the bundled device
+
 Set the DOI, absolute tolerances, efficiency target and action-picker settings. **Save settings** writes the protocol draft to `runs/.dashboard/next-protocol.json`. Planner settings last for the dashboard process. The API key is passed to the runner through its environment. **Save and start run** starts a new single-junction run against the configured endpoint. The runner locks a copy of the submitted protocol in its own journal before making any decisions. Use **View / refresh** to see new entries.
 
-The DOI field controls the literature lookup for the bundled reference. The published deck, operating conditions and reference measurements stay tied to the frozen device. To model a different device, use a separately preregistered catalog.
+The DOI field controls the literature lookup for the bundled reference. The published deck, operating conditions and reference measurements stay tied to the frozen device. To model a different device, use the review flow or a separately preregistered catalog.
 
 ## Use the tools and audit trail directly
 

@@ -9,10 +9,13 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import sys
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
+
+from filelock import FileLock
 
 from pvagent.next_protocol import ACTIVE, METRICS, read_draft
 from pvagent.planner import Planner, api_endpoint
@@ -104,15 +107,67 @@ class Dashboard:
         folder.mkdir(parents=True)
         snapshot = folder / "submitted-protocol.json"
         atomic_json(snapshot, self.draft())
+        self.start(folder, "run", "--next-protocol", str(snapshot))
+
+    def start(self, folder, command, *extra):
         with (folder / "campaign.log").open("wb") as log:
             self.process = subprocess.Popen(
-                [sys.executable, "-u", "-B", "-m", "pvagent", "run", "--run-dir", str(folder),
-                 "--next-protocol", str(snapshot)],
+                [sys.executable, "-u", "-B", "-m", "pvagent", command, "--run-dir", str(folder), *extra],
                 cwd=self.root, env={**os.environ, **self.planner},
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         self.run = folder
+
+    def discover(self, question):
+        if self.process and self.process.poll() is None:
+            raise ValueError("A dashboard run is already active.")
+        question = " ".join(question.split())
+        if not 3 <= len(question) <= 500:
+            raise ValueError("Enter a topic of 3 to 500 characters.")
+        name = "topic-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        folder = self.root / "runs" / name
+        folder.mkdir(parents=True)
+        self.start(folder, "discover", "--topic=" + question)
+
+    def run_folder(self, name):
+        folder = next((p for p in self.available_runs() if p.relative_to(self.root).as_posix() == name), None)
+        if not folder or folder.parent != self.root / "runs" or folder.is_symlink():
+            raise ValueError("Select a local run.")
+        return folder
+
+    def review(self, form, *, adding=False):
+        from pvagent.__main__ import manifest
+        from pvagent.journal import Journal
+        from pvagent.review import confirm, supplement
+        if self.process and self.process.poll() is None:
+            raise ValueError("A dashboard run is already active.")
+        if not adding and any(self.planner.values()):
+            Planner.from_env(self.planner)
+        folder = self.run_folder(form["run"])
+        with FileLock(str(folder / ".run.lock"), timeout=1):
+            journal = Journal(folder)
+            with closing(journal.db):
+                if adding:
+                    device = {"project": json.loads(form["project"]), "composition": form["composition"],
+                              "hill_formula": form["hill_formula"], "device_bias_sign": int(form["polarity"]),
+                              "spectrum": form["spectrum"], "incident_W_m2": 1000,
+                              "two_diode_SI": {key: float(form[key]) for key in DIODE_FIELDS},
+                              "series_resistances_ohm_cm2": [float(rs) for rs in form["variants"].split(",")]}
+                    if any(form.get("published_" + k, "") for k in METRICS):
+                        device["published"] = {k: float(form["published_" + k]) for k in METRICS}
+                    supplement(journal, ticket=form["ticket"], choice=int(form["choice"]),
+                               citation=form["citation"], device=device, inputs=manifest()["inputs"])
+                    self.run = folder
+                    self.process = None
+                    return
+                confirm(journal, approved=form.get("approval") == "yes", ticket=form["ticket"],
+                        choice=int(form["choice"]), target=float(form["target_pct"]),
+                        tolerances={k: float(form[k]) for k in METRICS}, inputs=manifest()["inputs"])
+        self.start(folder, "run")
+
+    def confirm(self, form):
+        self.review(form)
 
     def available_runs(self):
         found = []
@@ -166,8 +221,123 @@ max-height:280px;overflow:auto;font-size:12px}
 .notice {grid-column:1/-1;background:#e4efe5;border-radius:7px;padding:9px 12px;margin:0}
 .notice.error {background:#f9ebe0;color:var(--warn)}
 .evidence {grid-column:1/-1} :focus-visible {outline:2px solid #237752;outline-offset:2px}
+.topic {grid-column:1/-1;border-top:4px solid var(--pine)}
+.topic form.search {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search input {flex:1 1 330px;margin:0} .topic small {margin-top:7px}
+input[type=radio],input[type=checkbox] {width:auto;accent-color:var(--pine);margin-right:7px}
+.candidate {background:#f4f7f0;padding:14px;border-radius:9px;margin:10px 0;overflow-wrap:anywhere}
+.facts {display:flex;gap:8px 24px;flex-wrap:wrap;font-variant-numeric:tabular-nums;margin:9px 0}
+.limits {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.source-list {max-height:320px;overflow:auto;overflow-wrap:anywhere}
+.source-list article {border-top:1px solid var(--line);padding:10px 0}
+.review label {font-size:14px} .review button {margin-top:10px}
+.review textarea {border:1px solid #9eb1a7;border-radius:7px;padding:9px;width:100%;min-height:110px}
+.review details {margin:10px 0}
+.download {display:inline-block;font-weight:650;margin-top:10px}
 @media(max-width:780px) {main {grid-template-columns:1fr;padding:16px} section {padding:16px}}
 """
+
+
+DIODE_FIELDS = {"jsc": "Photocurrent (A/m²)", "j01": "J01 (A/m²)", "j02": "J02 (A/m²)",
+                "n1": "Ideality n1", "n2": "Ideality n2", "R_shunt": "Shunt (Ω·m²)"}
+
+
+def supplemental_form(review, hidden):
+    options = "".join(f'<option value="{i}">{escape(p["doi"])} · {escape(p["title"])}</option>'
+                      for i, p in enumerate(review["candidates"]) if not p["runnable"])
+    if not options:
+        return ""
+    diode = "".join(f'<label>{label}<input name="{k}" type="number" step="any" required></label>'
+                    for k, label in DIODE_FIELDS.items())
+    metrics = "".join(f'<label>{label}<input name="published_{k}" type="number" step="any"></label>'
+                      for k, label in zip(METRICS, ("Voc (V)", "Jsc (mA/cm²)", "FF (%)", "PCE (%)")))
+    return f"""<details><summary>Add published inputs for a reference</summary>
+<form method="post">{hidden}
+<p>Use the same published device and conditions for both models. The proposal will return for review.</p>
+<label>Paper<select name="choice" required><option value="">Select a reference</option>{options}</select></label>
+<label>Dataset or table citation<input name="citation" required maxlength="500"></label>
+<div class="limits"><label>Composition<input name="composition" required></label>
+<label>Hill formula<input name="hill_formula" required></label>
+<label>Bias sign<select name="polarity" required><option value="">Choose</option>
+<option value="-1">−1</option><option value="1">+1</option></select></label></div>
+<label>Native simulator project JSON<textarea name="project" required></textarea></label>
+<h3>Solcore two-diode inputs</h3><div class="limits">{diode}</div>
+<h3>Published measurements</h3><small>Enter all four from one cited dataset, or leave all blank to use the extracted set.</small>
+<div class="limits">{metrics}</div>
+<label>Screening resistances (Ω·cm², comma separated)<input name="variants" required></label>
+<label><input name="spectrum" type="checkbox" value="AM1.5G" required>These data use AM1.5G at 1,000 W/m² and 300 K.</label>
+<button name="action" value="supplement">Update proposal for review</button></form></details>"""
+
+
+def review_panel(app, folder, last):
+    if not last or last["kind"] != "protocol_proposal":
+        return ""
+    review = last["payload"]
+    with closing(sqlite3.connect((folder / "journal.sqlite3").as_uri() + "?mode=ro", uri=True)) as db:
+        ticket, = db.execute("SELECT sha FROM events WHERE n=?", (last["n"],)).fetchone()
+        searches = []
+        for call, response, data in db.execute(
+                "SELECT a.payload,b.kind,b.payload FROM events a JOIN events b "
+                "ON json_extract(b.payload,'$.call')=a.n WHERE a.kind='discovery_call' "
+                "AND b.kind IN ('discovery_error','discovery_result') ORDER BY a.n"):
+            action = json.loads(call)
+            result = json.loads(data)
+            output = result.get("output", {})
+            if response == "discovery_error":
+                outcome = "unavailable (" + result["error_type"] + ")"
+            else:
+                outcome = output["provider"]
+                for key in ("papers", "entries", "urls", "devices"):
+                    if key in output:
+                        outcome += f' · {len(output[key])} {key}'
+                        break
+            searches.append(f'<li>{escape(action["tool"])} · {escape(outcome)}</li>')
+
+    ready, incomplete = [], []
+    for i, record in enumerate(review["candidates"]):
+        doi = record["doi"]
+        link = f'<a href="https://doi.org/{quote(doi, safe="/")}" target="_blank" rel="noopener">{escape(doi)}</a>'
+        source = f'{link} · {escape(record["provider"])} · journal #{record["source_event"]}'
+        facts = "".join(f'<span>{label} <b>{escape(str(record["published"].get(k, "—")))}</b></span>'
+                        for k, label in zip(METRICS, ("Voc (V)", "Jsc (mA/cm²)", "FF (%)", "PCE (%)")))
+        title = escape(record["title"])
+        spans = escape(" · ".join(record.get("excerpts", {}).values()))
+        if record["runnable"]:
+            variants = record.get("variants")
+            domain = (", ".join(map(str, variants)) if variants else "0.20–3.67 in 0.01 steps")
+            ready.append(f"""<div class="candidate"><label><input type="radio" name="choice" value="{i}"
+required>{title}</label>{source}<div class="facts">{facts}</div>
+<small>Reference {record["reference_rs"]} Ω·cm² · Screening {escape(domain)} Ω·cm²</small>
+<small>{escape(record["source"])} · {escape(record["hill_formula"])} {spans}</small></div>""")
+        else:
+            issues = ["No matching simulation inputs"]
+            if record["missing_metrics"]:
+                issues.append("missing " + ", ".join(record["missing_metrics"]))
+            if record.get("ambiguous"):
+                issues.append("ambiguous " + ", ".join(record["ambiguous"]))
+            incomplete.append(f'<article><b>{title}</b><br>{source}<div class="facts">{facts}</div>'
+                              f'<small>{escape(" · ".join(issues))}</small><small>{spans}</small></article>')
+    evidence = (f'<details><summary>Source searches ({len(searches)})</summary><ul>{"".join(searches)}</ul></details>'
+                f'<details><summary>References needing more evidence ({len(incomplete)})</summary>'
+                f'<div class="source-list">{"".join(incomplete)}</div></details>')
+    hidden = (f'<input type="hidden" name="token" value="{app.token}">'
+              f'<input type="hidden" name="run" value="{escape(folder.relative_to(app.root).as_posix())}">'
+              f'<input type="hidden" name="ticket" value="{ticket}">')
+    header = f'<section class="evidence review"><h2>Review proposed protocol</h2><p>{escape(review["topic"])}</p>'
+    evidence += supplemental_form(review, hidden)
+    if not ready:
+        return header + '<p>No complete, matched device inputs were found. No target was locked.</p>' + evidence + '</section>'
+    limits = "".join(f'<label>{label}<input name="{k}" type="number" required step="any" min="0" '
+                     f'max="{review["absolute_tolerances"][k]}" value="{review["absolute_tolerances"][k]}"></label>'
+                     for k, label in zip(METRICS, METRIC_LABELS))
+    picker = "Configured action picker" if any(app.planner.values()) else "Deterministic menu selection"
+    return header + evidence + f"""<form method="post">{hidden}<h3>Select one published reference</h3>
+{"".join(ready)}<h3>Absolute tolerances and proposed target</h3>
+<div class="limits">{limits}<label>Target PCE (%)<input type="number" name="target_pct" step="any" required
+min="0" max="100" value="{review["suggested_target_pct"]}"></label></div>
+<small>AM1.5G · 300 K · 1,000 W/m² · {picker}. You may tighten tolerances. Both engines must meet the target.</small>
+<label><input type="checkbox" name="approval" value="yes" required>I confirm this reference, target and limits.</label>
+<button class="primary" name="action" value="confirm">Lock protocol and start campaign</button></form></section>"""
 
 
 def render(app, selected, message="", error=False):
@@ -179,8 +349,10 @@ def render(app, selected, message="", error=False):
     snapshot = folder / "inputs/next-protocol.json" if folder else None
     locked = json.loads(snapshot.read_bytes()) if snapshot and snapshot.is_file() else None
     process_code = app.process.poll() if folder and folder == app.run and app.process else None
-    status = verdict.get("status") or ("RUNNING" if folder and folder == app.run and process_code is None
-                                      else "NO RECORDED VERDICT")
+    active = folder and folder == app.run and app.process is not None and process_code is None
+    status = verdict.get("status") or ("RUNNING" if active else "NO RECORDED VERDICT")
+    if last and last["kind"] == "protocol_proposal":
+        status = last["payload"]["status"]
     diagnosis = verdict.get("message")
     tandem_checks = verdict.get("reproduction", {}).get("checks", {})
     recorded_misses = {metric: check for metric, check in tandem_checks.items() if check.get("passed") is False}
@@ -188,7 +360,12 @@ def render(app, selected, message="", error=False):
     if locked:
         foot = f'<p class="source">Run reference DOI {escape(locked["source_doi"])} · '
         foot += f'Target {escape(str(locked["target_pct"]))}%</p>'
-    if process_code and not verdict.get("status"):
+    if folder and (folder / "archive.json").is_file() and verdict.get("status") == "TARGET_MET":
+        link = "/archive?" + urlencode({"run": folder.relative_to(app.root).as_posix()})
+        foot += f'<a class="download" href="{escape(link)}">Download verified evidence ZIP</a>'
+    elif status == "TARGET_MET" and active:
+        foot += '<p>Archivist is verifying and packaging the evidence.</p>'
+    if process_code and (not verdict.get("status") or status == "TARGET_MET"):
         with (folder / "campaign.log").open("rb") as stream:
             stream.seek(max(0, stream.seek(0, 2) - 4000))
             log = stream.read().decode("utf-8", errors="replace")
@@ -224,11 +401,20 @@ def render(app, selected, message="", error=False):
     if recorded_misses:
         diagnosis_html += '<details><summary>Recorded baseline misses</summary><pre>'
         diagnosis_html += escape(json.dumps(recorded_misses, indent=2)) + '</pre></details>'
+    review = review_panel(app, folder, last)
+    refresh = '<meta http-equiv="refresh" content="8">' if active and not review else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HelioLoop · Research dashboard</title><style>{STYLE}</style></head>
+<title>HelioLoop · Research dashboard</title>{refresh}<style>{STYLE}</style></head>
 <body><header><span>HELIOLOOP</span><h1>Research dashboard</h1></header>
 <main>{notice}
+<section class="topic"><h2>Start with a research question</h2>
+<form class="search" method="post"><input type="hidden" name="token" value="{app.token}">
+<input aria-label="Research question" name="topic" required minlength="3" maxlength="500"
+placeholder="How does series resistance affect mixed tin–lead perovskite cells?">
+<button class="primary" name="action" value="discover">Find references</button></form>
+<small>The Research Lead records source searches. You review the reference and target before any simulation.</small></section>
+{review}
 <section aria-labelledby="run-heading"><h2 id="run-heading">Run status</h2>{run_picker}
 <div class="verdict{alert}">{escape(status)}</div>
 <dl><dt>Baseline engines</dt><dd>{escape(baseline_engines(verdict))}</dd>
@@ -278,7 +464,29 @@ class Handler(BaseHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         app = self.server.app
-        if url.path == "/paper":
+        if url.path == "/archive":
+            from pvagent.archivist import destination
+            from pvagent.physics import digest
+            try:
+                folder = app.run_folder(parse_qs(url.query).get("run", [""])[0])
+                receipt = json.loads((folder / "archive.json").read_bytes())
+                path = destination(folder)
+                last, result = recorded_run(folder)
+                if (not path.resolve().is_relative_to(app.root / "runs") or path.is_symlink()
+                        or not receipt["verified"] or result["status"] != "TARGET_MET"
+                        or last["kind"] != "run_status" or digest(path) != receipt["sha256"]):
+                    raise ValueError("Invalid evidence archive")
+            except (ValueError, KeyError, OSError, sqlite3.Error):
+                self.send_error(HTTPStatus.NOT_FOUND)
+                return
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", 'attachment; filename="helioloop-evidence.zip"')
+            self.send_header("Content-Length", str(path.stat().st_size))
+            self.end_headers()
+            with path.open("rb") as stream:
+                shutil.copyfileobj(stream, self.wfile)
+        elif url.path == "/paper":
             self.send(HTTPStatus.OK, (app.root / "PAPER.md").read_text(encoding="utf-8"), "text/plain")
         elif url.path == "/":
             query = parse_qs(url.query)
@@ -302,19 +510,29 @@ class Handler(BaseHTTPRequestHandler):
         app = self.server.app
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 8192:
+            if not 0 < length <= 6_000_000:
                 raise ValueError("Invalid settings form length.")
             form = {key: values[0] for key, values in parse_qs(
-                self.rfile.read(length).decode("utf-8"), keep_blank_values=True, max_num_fields=20).items()}
+                self.rfile.read(length).decode("utf-8"), keep_blank_values=True, max_num_fields=32).items()}
             if not secrets.compare_digest(form.pop("token", "").encode(), app.token.encode()):
                 self.send_error(HTTPStatus.FORBIDDEN)
                 return
-            app.save(form)
-            destination = "/?saved=1"
-            if form.get("action") == "run":
-                app.launch()
-                destination += "&" + urlencode({"run": app.run.relative_to(app.root).as_posix()})
-        except (ValueError, OSError, KeyError) as exc:
+            action = form.get("action")
+            if action == "discover":
+                app.discover(form["topic"])
+            elif action == "supplement":
+                app.review(form, adding=True)
+            elif action == "confirm":
+                app.confirm(form)
+            elif action in {"save", "run"}:
+                app.save(form)
+                if action == "run":
+                    app.launch()
+            else:
+                raise ValueError("Unknown dashboard action.")
+            destination = "/?saved=1" if action == "save" else "/?" + urlencode({
+                "run": app.run.relative_to(app.root).as_posix()})
+        except (ValueError, OSError, KeyError, TypeError, sqlite3.Error) as exc:
             self.send(HTTPStatus.BAD_REQUEST, render(app, "", str(exc), error=True))
             return
         self.send_response(HTTPStatus.SEE_OTHER)

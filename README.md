@@ -4,7 +4,7 @@
 
 Design a multilayer cell, run a one-dimensional drift–diffusion simulation and inspect its electrical and optical response in a desktop application or from Python. The simulator has its own installation, example projects, reference measurements and native build workflow. [Install and run the simulator](device_simulator/README.md) · [Numerical validation](device_simulator/VALIDATION.md) · [Capability matrix](device_simulator/PARITY.md)
 
-HelioLoop is a single research agent for computational photovoltaic device screening. Its first study asks whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device can raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The delivered run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
+HelioLoop coordinates six roles for computational photovoltaic device screening. Start with a [question in the dashboard](OPERATOR.md#start-with-a-question) or a locked study. Its first study asked whether lowering terminal series resistance in a published mixed Sn–Pb perovskite device could raise simulated efficiency from 9.3709% to at least 10.00% under AM1.5G illumination at 300 K. The original run reached **10.5018% in Solcore and 10.5118% in SCAPS-1D** at 0.20 Ω·cm².
 
 [Research results and J–V curves](RESULTS.md) · [Physics and operator guide](OPERATOR.md) · [Frozen benchmark](protocol/benchmark.json) · [Machine-readable result](evidence/contact-study/result.json)
 
@@ -67,9 +67,11 @@ py -3.12 -m venv .venv
 
 The two contact studies should replay as `TARGET_MET`. The tandem calculation should replay as `REFERENCE_ONLY`. It returned 45.0600% for an ideal series-connected pair with 1.73 eV and 1.12 eV band gaps, compared with a published radiative limit of 45.1%. [Tandem result](evidence/tandem-reference/result.json) · [Published comparison](https://www.lmpv.nl/wp-content/uploads/2021/02/Chapter7.pdf)
 
-## How the agent works
+## How the team works
 
-One LangGraph node asks the local language model to choose from callable tools and admissible design proposals. Another executes the chosen call and returns its observation to the model. The graph cycles until the deterministic critic accepts a design or a recorded external or numerical condition prevents further progress. The model has no completion tool. Query order, resistance proposals, and the number of trials can vary. [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+The single-junction [dispatcher](pvagent/team.py) schedules one component at a time. Each reads committed SQLite events, receives its own copy of the locked settings and records structured results. The [Director](pvagent/director.py) assigns actions from fixed menus. The [Research Lead](pvagent/research.py) retrieves sources and assembles a proposal for human review. The [Simulation Lead](pvagent/simulation.py) runs the solvers. The [Critic](pvagent/judge.py) applies the [numerical gates](pvagent/critic.py). The [Diagnostics checker](pvagent/checker.py) executes one admissible probe at a time. On acceptance the [Archivist](pvagent/archivist.py) calls the existing export and independent verification path.
+
+The picker can return only an offered identifier. Search queries are formatted by code. Source text, planner responses and solver logs remain evidence. No model can issue a verdict, approve a proposal or rewrite the protocol. The separate two-terminal runner keeps its existing workflow.
 
 | Capability | Implementation and evidence |
 |---|---|
@@ -99,7 +101,7 @@ The package includes a published ideal two-terminal perovskite/silicon reference
 
 | To inspect or change | Start here |
 |---|---|
-| How the planner chooses a tool | [LangGraph agent](pvagent/agent.py) |
+| How the planner chooses a tool | [Admissible menus](pvagent/agent.py) · [Journal routing](pvagent/mailbox.py) |
 | How the scientific pass/fail decision is calculated | [Deterministic critic](pvagent/critic.py) · [Frozen protocol](protocol/benchmark.json) |
 | Current signs, units, simulation parameters and SCAPS parsing | [Device models](pvagent/physics.py) |
 | Tool calls and solver outputs from the demonstration | [SQLite action journal](evidence/contact-study/journal.sqlite3) · [Per-call artifacts](evidence/contact-study/calls/) |

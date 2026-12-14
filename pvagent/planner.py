@@ -5,6 +5,19 @@ import os
 from urllib.parse import urlsplit
 
 
+class FixedPicker:
+    """For reviewed topics without a configured endpoint. Choose only offered actions."""
+    model = "deterministic-menu"
+    endpoint = None
+
+    def check_endpoint(self, journal):
+        pass
+
+    def pick(self, journal, choices, messages):
+        order = ("diagnose", "helioloop_device", "solcore", "materials", "literature", "web", "tandem_reference")
+        return min(choices, key=lambda option: order.index(choices[option]["tool"]))
+
+
 def api_endpoint(url_text):
     url = urlsplit(url_text)
     if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None

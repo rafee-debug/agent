@@ -19,6 +19,8 @@ from .physics import ROOT, digest
 # Last single-junction implementation before the archive command.
 DEVICE_CLI = "161bc1d0eb453e8fd8824c6731da5f9d61bcf94ea1ee4bcd9fd5f80a2b82f3da"
 DEVICE_REVISION = "d41d00c016158608c15271cf3d5d3e642ef884ed"
+ARCHIVE_CLI = "be46f36b9910aaec9014f73df7d2568e23cfcb70ff66e297abc107f7bbc97cda"
+ARCHIVE_REVISION = "6bc7f904f84785ebcb8bfde9ac09d77f82b47b23"
 
 
 def canonical(obj):
@@ -46,6 +48,20 @@ class Journal:
     def events(self):
         for n, utc, kind, body, prior, sha in self.db.execute("SELECT * FROM events ORDER BY n"):
             yield n, utc, kind, json.loads(body), prior, sha
+
+    def records(self, *kinds, after=0):
+        """Read fresh, committed messages without loading unrelated HTTP and critic payloads."""
+        marks = ",".join("?" for _ in kinds)
+        sql = f"SELECT n,kind,payload FROM events WHERE n>? AND kind IN ({marks}) ORDER BY n"
+        for n, kind, payload in self.db.execute(sql, (after, *kinds)):
+            yield n, kind, json.loads(payload)
+
+    def latest(self, *kinds):
+        sql = "SELECT n,kind,payload FROM events"
+        if kinds:
+            sql += " WHERE kind IN (" + ",".join("?" for _ in kinds) + ")"
+        row = self.db.execute(sql + " ORDER BY n DESC LIMIT 1", kinds).fetchone()
+        return (row[0], row[1], json.loads(row[2])) if row else (0, None, {})
 
     def verify(self):
         prior = "0"*64
@@ -102,7 +118,7 @@ def historical_snapshot(destination, version, revision):
     if revision in {"d197fc493968705d29244405b297368726416938",
                     "2e2fe411b03d45a3d998d5c728176eeb2e5d63df"}:
         paths.append("device_simulator/helioloop_device")
-    if revision == DEVICE_REVISION:
+    if revision in {DEVICE_REVISION, ARCHIVE_REVISION}:
         paths.extend(["device_simulator/helioloop_device", "device_simulator/examples/cds-cdte.json",
                       "device_simulator/validation/data/perovskite/project.json",
                       "device_simulator/validation/data/saygili-short-circuit.json"])

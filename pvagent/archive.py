@@ -12,7 +12,8 @@ from pathlib import Path
 
 from .export_figures import figures
 from .export_tables import export_tables
-from .journal import DEVICE_CLI, DEVICE_REVISION, Journal, canonical, historical_snapshot
+from .journal import (ARCHIVE_CLI, ARCHIVE_REVISION, DEVICE_CLI, DEVICE_REVISION,
+                      Journal, canonical, historical_snapshot)
 from .next_protocol import load_next_protocol
 from .physics import ROOT, digest
 from .studies import load_study
@@ -67,6 +68,8 @@ def stage_code(root, events, current):
             shutil.copyfile(ROOT / name, root / name)
     elif recorded.get("pvagent/__main__.py") == DEVICE_CLI:
         historical_snapshot(root, "single", DEVICE_REVISION)
+    elif recorded.get("pvagent/__main__.py") == ARCHIVE_CLI:
+        historical_snapshot(root, "single", ARCHIVE_REVISION)
     else:
         raise ValueError("No matching implementation for this campaign")
 

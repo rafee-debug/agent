@@ -49,7 +49,11 @@ def load_next_protocol(journal, protocol, path=None):
         archive.parent.mkdir(exist_ok=True)
         archive.write_bytes(raw)
         journal.log("next_protocol_lock", {"sha256": digest, "files": journal.hashes([archive])})
-    return {**protocol, "baseline_source_doi": protocol["source_doi"],
-            "source_doi": draft["source_doi"], "absolute_tolerances": draft["absolute_tolerances"],
-            "target": {**protocol["target"], "value": draft["target_pct"]},
-            "next_protocol_sha256": digest}
+    locked = {**protocol, "baseline_source_doi": protocol["source_doi"],
+              "source_doi": draft["source_doi"], "absolute_tolerances": draft["absolute_tolerances"],
+              "target": {**protocol["target"], "value": draft["target_pct"]},
+              "next_protocol_sha256": digest}
+    if any(k == "topic" for _, _, k, *_ in events):
+        from .review import reviewed_protocol
+        return reviewed_protocol(journal, locked)
+    return locked
