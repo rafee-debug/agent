@@ -82,7 +82,7 @@ One LangGraph node asks the local language model to choose from callable tools a
 
 Read the [Solcore solver documentation](https://docs.solcore.solar/en/latest/Solvers/solving_solar_cells.html), [pyscaps API examples](https://pypi.org/project/pyscaps/), [NOMAD API](https://nomad-lab.eu/prod/v1/api/v1/extensions/docs), [arXiv API](https://info.arxiv.org/help/api/index.html), [Semantic Scholar API](https://www.semanticscholar.org/product/api) and [Exa MCP implementation](https://github.com/exa-labs/exa-mcp-server).
 
-`TARGET_MET` is the only successful campaign status. A failed reference produces `REPRODUCTION_FAILED`. An unavailable required tool can produce `BLOCKED`, which is retryable. A finished search space with no qualifying design produces `SEARCH_EXHAUSTED`. The default resolution is 0.01 Ω·cm² across a finite interval. These outcomes preserve the numerical target.
+`TARGET_MET` is the only successful campaign status. A baseline miss suspends screening and starts [four ordered checks](OPERATOR.md#automatic-baseline-diagnostics). A corrected projection requires fresh baselines. An unresolved miss produces `REPRODUCTION_FAILED` for human review. An unavailable required tool can produce `BLOCKED`, which is retryable. A finished search space with no qualifying design produces `SEARCH_EXHAUSTED`. The default resolution is 0.01 Ω·cm² across a finite interval. These outcomes preserve the numerical target.
 
 ## Architecture precedents
 

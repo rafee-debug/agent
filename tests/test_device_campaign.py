@@ -1,5 +1,7 @@
 import hashlib
 import json
+from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,6 +10,7 @@ import numpy as np
 
 from pvagent.agent import candidates
 from pvagent.critic import result_summary
+from pvagent.diagnostics import CHECKS, diagnose
 from pvagent.device_simulator.published import published_project
 from pvagent.journal import Journal
 from pvagent.studies import load_study
@@ -52,6 +55,56 @@ class DeviceCampaignTests(unittest.TestCase):
             self.assertEqual(original[k], self.protocol[k])
         self.assertEqual(original["target"]["value"], self.protocol["target"]["value"])
         self.assertEqual(self.protocol["target"]["must_pass_in"], ["Solcore", "helioloop_device"])
+
+    def test_archived_mismatch_is_specific_to_interfaces_and_optics(self):
+        j = Journal(DECK.parents[1]/"evidence/device-baseline-20261210")
+        self.addCleanup(j.db.close)
+        rows = [r for _, _, k, r, *_ in j.events() if k == "tool_result"]
+        self.assertFalse(result_summary(rows, self.protocol)["reference_validated"])
+        audits = [diagnose(name, j.root, self.protocol, rows) for name in CHECKS]
+        self.assertEqual([a["passed"] for a in audits], [True, True, False, False])
+        self.assertEqual([a["restart_baseline"] for a in audits], [False, False, True, True])
+        self.assertTrue(all(o["harmonic_understates"] for o in audits[2]["observations"][-2:]))
+        self.assertTrue(any(o["field"].endswith("profile_matches") and not o["passed"]
+                            for o in audits[3]["observations"]))
+
+    def test_deck_unit_and_profile_checks_detect_individual_projection_errors(self):
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        j = Journal(tmp)
+        with closing(j.db):
+            project, _ = published_project(DECK, 3.67, self.protocol, j.root)
+            row = {"tool": "helioloop_device", "args": {"rs": 3.67},
+                   "output": {"curve": "curve.csv"}}
+            def audit(check):
+                row["files"] = j.hashes([j.root/"project.json", j.root/"source.def"])
+                return diagnose(check, j.root, self.protocol, [row])
+            project.save(j.root/"project.json")
+            for check in CHECKS:
+                self.assertTrue(audit(check)["passed"], check)
+            layer = project.layers[0]
+            trap = replace(layer.traps[0], tau_n=layer.traps[0].tau_n*10)
+            bad = replace(layer, traps=(trap,), doping=layer.doping*1e6, eg=1.31)
+            generation = list(project.generation_profile)
+            x, g = generation[35]
+            generation[35] = (x, g*0.9)
+            replace(project, layers=(bad, *project.layers[1:]),
+                    generation_profile=tuple(generation)).save(j.root/"project.json")
+            fields = audit("deck_parameters")
+            self.assertEqual({o["field"] for o in fields["observations"] if not o["passed"]},
+                             {"layers[0].doping", "layers[0].tau_n", "layers[0].eg"})
+            units = audit("units_and_exponents")
+            exponent = next(o for o in units["observations"] if o["field"] == "layer[0].sigma_n")
+            self.assertAlmostEqual(exponent["log10_abs_ratio"], -1)
+            self.assertFalse(units["passed"])
+            self.assertFalse(audit("optical_generation")["passed"])
+            (j.root/"source.def").write_bytes((j.root/"source.def").read_bytes().replace(
+                b"6.000e-20", b"6.000e-19", 1))
+            self.assertTrue(any(r["field"] == "interface recombination[0].sigma_nleft" and not r["passed"]
+                                for r in audit("deck_parameters")["observations"]))
+            (j.root/"source.def").write_bytes((j.root/"source.def").read_bytes().replace(
+                b"[/m^3]", b"[/m]", 1))
+            self.assertTrue(any(r["field"] == "layer[0].Nc.unit" and not r["passed"]
+                                for r in audit("units_and_exponents")["observations"]))
 
     def test_catalog_projects_are_staged_by_verified_digest(self):
         with tempfile.TemporaryDirectory() as tmp:

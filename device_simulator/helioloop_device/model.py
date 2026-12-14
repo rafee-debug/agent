@@ -39,6 +39,25 @@ class Trap:
 
 
 @dataclass(frozen=True)
+class InterfaceTrap:
+    """Neutral SRH sheet. Speeds in cm/s, level above the higher valence edge."""
+
+    sn_left: float
+    sn_right: float
+    sp_left: float
+    sp_right: float
+    above_ev: float
+
+    def __post_init__(self):
+        for name, value in vars(self).items():
+            finite(value, name)
+            if value < 0:
+                raise ValueError("Negative interface trap parameter")
+        if not (self.sn_left + self.sn_right and self.sp_left + self.sp_right):
+            raise ValueError("Interface trap requires both carrier species")
+
+
+@dataclass(frozen=True)
 class Layer:
     name: str
     width_um: float
@@ -126,6 +145,8 @@ class Project:
     method: str = "newton"
     max_iterations: int = 100
     tolerance: float = 2e-8
+    # When present, these replace the one-sided interface_s approximation.
+    interface_traps: tuple[InterfaceTrap, ...] = ()
 
     def __post_init__(self):
         if not self.layers or not all(isinstance(l, Layer) for l in self.layers):
@@ -146,6 +167,11 @@ class Project:
             raise ValueError("Invalid project parameters")
         if self.interface_s and len(self.interface_s) != len(self.layers) - 1:
             raise ValueError("Supply one interface speed per internal boundary")
+        if self.interface_traps and (
+            len(self.interface_traps) != len(self.layers) - 1
+            or not all(isinstance(t, InterfaceTrap) for t in self.interface_traps)
+        ):
+            raise ValueError("Supply one interface trap per internal boundary")
         for s in self.interface_s:
             finite(s, "interface_s")
             if s < 0:
@@ -233,6 +259,8 @@ class Project:
             layers.append(Layer(**layer))
         if "spectrum" in raw:
             raw["spectrum"] = tuple(map(tuple, raw["spectrum"]))
+        if "interface_traps" in raw:
+            raw["interface_traps"] = tuple(InterfaceTrap(**t) for t in raw["interface_traps"])
         if "generation_profile" in raw:
             raw["generation_profile"] = tuple(map(tuple, raw["generation_profile"]))
         if "mesh_fractions" in raw:

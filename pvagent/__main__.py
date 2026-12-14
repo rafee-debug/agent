@@ -12,8 +12,10 @@ from pathlib import Path
 import numpy as np
 from filelock import FileLock
 
-from .agent import candidates, run, run_tool
+from .agent import (candidates, diagnostic_candidates, record_diagnostic,
+                    reproduction_failure, run, run_tool)
 from .critic import result_summary
+from .diagnostics import CONTROLS, SAMPLES, diagnose
 from .planner import Planner
 from .journal import Journal, verify_historical
 from .next_protocol import load_next_protocol
@@ -25,6 +27,7 @@ def manifest():
     files = sorted((ROOT/"pvagent").glob("*.py")) + [LOCK] + sorted((ROOT/"reference").glob("*"))
     files += sorted((ROOT/"pvagent/device_simulator").glob("*.py"))
     engine = sorted((ROOT/"device_simulator/helioloop_device").glob("*.py"))
+    engine.extend((*CONTROLS, SAMPLES))
     # Git may check out these Python sources with platform-specific newlines.
     engine_inputs = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_text(encoding="utf-8").encode()).hexdigest() for p in engine}
     return {"inputs": {p.relative_to(ROOT).as_posix(): digest(p) for p in files} | engine_inputs,
@@ -35,6 +38,7 @@ def manifest():
 def verify(journal, protocol):
     head = journal.verify()
     history = []
+    diagnostics = []
     saved = None
     for _, _, kind, row, *_ in journal.events():
         if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
@@ -60,7 +64,21 @@ def verify(journal, protocol):
             history.append(row)
         if kind == "critic" and {k:v for k,v in row.items() if k != "call"} != result_summary(history, protocol):
             raise ValueError("Archived critic decision differs from replay")
+        if kind == "diagnostic":
+            menu = diagnostic_candidates(diagnostics)
+            if (not reproduction_failure(result_summary(history, protocol)["reproduction"])
+                    or not menu or row != diagnose(menu[0]["args"]["check"], journal.root, protocol, history)):
+                raise ValueError("Unexpected diagnostic or inconsistent observation")
+            record_diagnostic(history, diagnostics, row)
         if kind == "run_status":
+            if row["status"] != "REFERENCE_ONLY":
+                verdict = result_summary(history, protocol)
+                missed = bool(reproduction_failure(verdict["reproduction"]))
+                if (row.get("diagnostics", []) != diagnostics
+                        or missed != (row["status"] == "REPRODUCTION_FAILED")
+                        or (missed and diagnostic_candidates(diagnostics))
+                        or any(row[k] != v for k, v in verdict.items())):
+                    raise ValueError("Inconsistent baseline status or incomplete diagnostics")
             saved = row
     verdict = result_summary(history, protocol)
     if saved and saved["status"] == "REFERENCE_ONLY":
@@ -103,6 +121,7 @@ def main():
             journal.db.close()
         if first and first[2] == "manifest":
             historical = {
+                "31a2f8b72b93948f42e43b5615a5659fb7097a1e02c562ec44eb3d2fb4c7521b": "2e2fe411b03d45a3d998d5c728176eeb2e5d63df",
                 "ea9e0d042b016558cacae0e292628bf119764de8bc36b46d39a99ddf378c1d3b": "d197fc493968705d29244405b297368726416938",
                 "0f6900014c06285beccbcb41b57d6178d2bba6fe5925cf4bf62a66600eb16358": "207cf564d37ae6ad3fae58dabca4ad858a4ac525",
                 "0ff50830d176e48cca7f181c6dbdfd76bb9444f09387a5203df10d131efba257":

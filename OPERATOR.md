@@ -65,7 +65,20 @@ $studyHash = (Get-FileHash .\example-study.json -Algorithm SHA256).Hash
 
 The run archives the catalog and decks in its `inputs` directory. The two model families must describe the same design. The software checks identifiers, hashes, temperature, spectrum, power, numerical ranges and output agreement. The operator is responsible for physically matching the parameterizations, judging the representative baseline, and checking model-form uncertainty. An arbitrary deck paired with unrelated fit parameters can be scientifically meaningless despite plausible units.
 
-In a single-junction report, `reproduction` lists Solcore and `helioloop_device` separately for new runs. A `missing` engine has no completed baseline result. A `missed` engine has a result outside tolerance. Its failed metrics include the observed and published values, absolute error, error as a percentage of the published value, and excess over the locked tolerance in native units and as a percentage of that tolerance. FF and PCE differences use percentage points. A completed miss stops the campaign with `REPRODUCTION_FAILED`, including on resume. Review the reference, inputs and journal before starting a corrected study.
+In a single-junction report, `reproduction` lists Solcore and `helioloop_device` separately. A `missing` engine has no completed baseline result. A `missed` engine has a result outside tolerance. Its failed metrics include the observed and published values, absolute error, error as a percentage of the published value, and excess over the locked tolerance in native units and as a percentage of that tolerance. FF and PCE differences use percentage points.
+
+### Automatic baseline diagnostics
+
+A completed miss closes screening. The agent offers only the next untried check. The picker can return an action ID only. A missing device run or picker error leaves a single mandatory action. Each `diagnostic` journal event records a boolean result and field comparisons or a machine-readable error code. Resume skips completed checks.
+
+1. `deck_parameters` compares the locked definition with the parsed fields and projected layers, traps, contacts and interfaces.
+2. `units_and_exponents` checks unit labels, converts simulator values back to SI and records the signed base-ten logarithm of each nonzero magnitude ratio.
+3. `interface_recombination` checks the scope of the validated controls and evaluates sheet currents against native short-circuit samples.
+4. `optical_generation` checks the illumination, active absorption laws, depth profile, integrated photon losses and independent generation samples.
+
+These probes cover the [locked Saygili reconstruction](device_simulator/VALIDATION.md#saygili-baseline-diagnostics). A native catalog project or a different deck receives `not_published_projection`. The probes never edit code, fit parameters or change the protocol. If a previously failing projection passes the same check when rebuilt by the current implementation, `restart_baseline` retires all previous simulations from the active results. Their evidence stays in the journal. Solcore and the device simulator must produce fresh baseline curves and pass the critic before screening resumes.
+
+An unresolved miss after four actions returns `REPRODUCTION_FAILED` with the original metric report and `human_review_required`. A failed solver call remains retryable as `BLOCKED`. After changing code, use a fresh run directory as required by the manifest lock. The previous journal remains independently verifiable.
 
 ## Local dashboard
 
