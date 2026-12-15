@@ -1,20 +1,39 @@
-import os, runpy, subprocess, tempfile
-from getpass import getpass
+import os, runpy, subprocess, tempfile, warnings
+from getpass import GetPassWarning, getpass
 from pathlib import Path
 
 # Editable settings
-RUN_DIR = Path.cwd() / "helioloop-runs" / "saygili"
+RUN_DIR = Path.cwd() / "helioloop-runs" / "saygili-ifm"
 STUDY = None         # Or a path to your preregistered study JSON
 STUDY_SHA256 = None  # Its original SHA-256, required with STUDY
-LLM_API_URL = os.getenv("LLM_API_URL", "").strip()
-LLM_MODEL_NAME = os.getenv("LLM_MODEL_NAME", "").strip()
+REV = "c4abe39311a75a8557db08339ce176619765957d"
 
-REV = "05516dd5b027d3be093335c8cd0cbb1910f2f531"
+def ifm_key():
+    name = "IFM_API_KEY"
+    key = os.getenv(name, "").strip()
+    if not key:
+        try:
+            from google.colab import userdata
+            key = (userdata.get(name) or "").strip()
+        except Exception:
+            pass  # Not Colab, or the secret is unavailable to this notebook.
+    if not key:
+        try:
+            from kaggle_secrets import UserSecretsClient
+            key = (UserSecretsClient().get_secret(name) or "").strip()
+        except Exception:
+            pass  # Never print secret service errors.
+    if key:
+        return key
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", GetPassWarning)
+        try:
+            return getpass("IFM API key: ").strip()
+        except (GetPassWarning, EOFError):
+            raise RuntimeError("Masked input unavailable. Attach IFM_API_KEY in Secrets.") from None
 
 def run_helioloop():
-    url = LLM_API_URL or input("LLM API URL: ").strip()
-    model = LLM_MODEL_NAME or input("LLM model name: ").strip()
-    env = {k: v for k, v in os.environ.items() if k != "LLM_API_KEY"}
+    env = {k: v for k, v in os.environ.items() if k not in ("IFM_API_KEY", "LLM_API_KEY")}
     env["GIT_TERMINAL_PROMPT"] = "0"
     with tempfile.TemporaryDirectory(prefix="helioloop-src-") as tmp:
         repo = Path(tmp) / "agent"
@@ -24,14 +43,15 @@ def run_helioloop():
             ).strip()
 
         print("Fetching HelioLoop", REV, flush=True)
-        git("clone", "--quiet", "--no-checkout",
-            "https://github.com/rafee-debug/agent.git", str(repo))
+        git("init", "--quiet", str(repo))
+        git("-C", str(repo), "fetch", "--quiet", "--depth=1",
+            "https://github.com/rafee-debug/agent.git", REV)
         git("-C", str(repo), "checkout", "--quiet", "--detach", REV)
         if git("-C", str(repo), "rev-parse", "HEAD") != REV:
             raise RuntimeError("Unexpected source revision")
         launch = runpy.run_path(str(repo / "notebooks" / "runner.py"))["launch"]
-        launch(RUN_DIR, STUDY, STUDY_SHA256, url, model,
-               os.getenv("LLM_API_KEY", "").strip() or getpass("LLM API key: "))
+        launch(RUN_DIR, STUDY, STUDY_SHA256, "https://api.ifm.ai/v1",
+               "IFM/K2-Horizon-375B-A23B", ifm_key())
 
 try:
     run_helioloop()

@@ -32,10 +32,15 @@ class TestNotebook(unittest.TestCase):
     def test_cell_missing_and_configured_credentials(self):
         cell = ROOT / "notebooks/cell.py"
         code = compile(cell.read_bytes(), str(cell), "exec")
-        for configured in (False, True):
-            with self.subTest(configured=configured), patch.dict(os.environ, API if configured else {}, clear=True), \
-                    patch("builtins.input", side_effect=list(API.values())[:2]) as prompt, \
-                    patch("getpass.getpass", return_value=API["LLM_API_KEY"]) as masked, \
+        for source in ("environment", "colab", "kaggle", "prompt"):
+            key = "test-ifm-private"
+            settings = dict(API, IFM_API_KEY=key if source == "environment" else " ")
+            colab, kaggle = Mock(), Mock()
+            colab.userdata.get.return_value = key if source == "colab" else None
+            kaggle.UserSecretsClient.return_value.get_secret.return_value = key if source == "kaggle" else None
+            modules = {"google": Mock(colab=colab), "google.colab": colab, "kaggle_secrets": kaggle}
+            with self.subTest(source=source), patch.dict(os.environ, settings, clear=True), \
+                    patch.dict(sys.modules, modules), patch("getpass.getpass", return_value=key) as masked, \
                     patch("subprocess.check_output") as git, patch.object(runpy, "run_path") as load, \
                     redirect_stdout(io.StringIO()) as out:
                 namespace = {}
@@ -44,14 +49,20 @@ class TestNotebook(unittest.TestCase):
                 git.side_effect = lambda *a, **kw: namespace["REV"]
                 exec(code, namespace)
                 self.assertRegex(namespace["REV"], r"^[0-9a-f]{40}$")
-                self.assertEqual(prompt.call_count, 0 if configured else 2)
-                self.assertEqual(masked.call_count, 0 if configured else 1)
-                launch.assert_called_once_with(namespace["RUN_DIR"], None, None, *API.values())
-                self.assertNotIn(API["LLM_API_KEY"], str(git.call_args_list) + out.getvalue())
+                self.assertEqual(masked.call_count, int(source == "prompt"))
+                if source != "environment":
+                    colab.userdata.get.assert_called_once_with("IFM_API_KEY")
+                if source in ("kaggle", "prompt"):
+                    kaggle.UserSecretsClient.return_value.get_secret.assert_called_once_with("IFM_API_KEY")
+                self.assertEqual(namespace["RUN_DIR"].name, "saygili-ifm")
+                launch.assert_called_once_with(namespace["RUN_DIR"], None, None, "https://api.ifm.ai/v1",
+                                               "IFM/K2-Horizon-375B-A23B", key)
+                for secret in (key, API["LLM_API_KEY"]):
+                    self.assertNotIn(secret, str(git.call_args_list) + out.getvalue())
 
     def test_setup_and_worker_command_receive_no_key(self):
         key = API["LLM_API_KEY"]
-        with patch.dict(os.environ, API), patch.object(runner, "setup", return_value=sys.executable) as setup, \
+        with patch.dict(os.environ, {**API, "IFM_API_KEY": key}), patch.object(runner, "setup", return_value=sys.executable) as setup, \
                 patch("subprocess.Popen") as popen, redirect_stdout(io.StringIO()) as out:
             child = popen.return_value
             child.stdin = io.StringIO()
