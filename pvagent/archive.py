@@ -73,7 +73,8 @@ def stage_code(root, events, current):
 
 def replay(root, *args):
     env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
+    for name in ("PYTHONPATH", "IFM_API_KEY", "IFM_API_KEYS", "LLM_API_KEY", "HELIOLOOP_VAULT_KEY"):
+        env.pop(name, None)
     process = subprocess.run([sys.executable, "-B", *args], cwd=root, env=env,
                              capture_output=True, text=True)
     if process.returncode:
@@ -94,6 +95,9 @@ def build(source, root, current):
         raise ValueError("No critic-accepted design")
     (evidence / ".run.lock").unlink(missing_ok=True)
     save(evidence / "verification.json", report)
+    if "reviewed_topic" in protocol:
+        from .finding import finding
+        (root/"finding.md").write_text(finding(events, protocol), encoding="utf-8")
     with (evidence / "events.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
         for n, utc, kind, body, prior, sha in events:
             print(canonical(dict(n=n, utc=utc, kind=kind, payload=body, prior=prior, sha=sha)), file=stream)

@@ -10,7 +10,7 @@ from device_simulator.helioloop_device import Project
 from .references import DOI, consistent
 
 
-def validate_record(record):
+def validate_record(record, *, variant=False):
     """A paper's four summary numbers alone cannot identify a drift-diffusion project."""
     if record["format"] != "pv-device-v1" or not DOI.fullmatch(record["reference_doi"]):
         raise ValueError("Missing publication DOI or unsupported device dataset")
@@ -32,8 +32,17 @@ def validate_record(record):
             raise ValueError("Invalid independent two-diode parameter")
     if "published" in record and not consistent(record["published"]):
         raise ValueError("Inconsistent published metrics at one sun")
+    if variant:
+        return project.series
+    designs = record.get("designs", [])
+    if not isinstance(designs, list) or len(designs) > 64:
+        raise ValueError("Supply at most 64 complete design records")
+    for item in designs:
+        if not isinstance(item.get("citation"), str) or not item["citation"].strip():
+            raise ValueError("Supply a parameter citation for every alternative design")
+        validate_record(item, variant=True)
     variants = record["series_resistances_ohm_cm2"]
-    if (not isinstance(variants, list) or not variants or any(
+    if (not isinstance(variants, list) or not (variants or designs) or any(
             type(r) not in (int, float) or not math.isfinite(r) or r < 0 or r == project.series for r in variants)
             or len(set(variants)) != len(variants)):
         raise ValueError("Supply distinct series-resistance variants")
@@ -49,7 +58,14 @@ def bind_device(protocol, record, project_path, metrics):
     cases = {"reference": {**case, "rs_ohm_cm2": reference}}
     for i, rs in enumerate(record["series_resistances_ohm_cm2"], 1):
         cases[f"design-{i}"] = {**case, "rs_ohm_cm2": rs}
-    scope = "Series-resistance screening of the reviewed single-junction device."
+    for i, item in enumerate(record.get("designs", []), 1):
+        path = project_path.with_name(f"alternative-{i}.json")
+        if json.loads(path.read_bytes()) != item["project"]:
+            raise ValueError("Alternative project differs from the approved device")
+        cases[f"alternative-{i}"] = {**{k: item[k] for k in ("hill_formula", "composition", "device_bias_sign",
+                                                          "two_diode_SI", "citation", "reference_doi")},
+                                    "rs_ohm_cm2": item["project"]["series"], "staged_project": str(path)}
+    scope = "Screening of the explicitly reviewed single-junction designs."
     return {**protocol, "purpose": scope, "scope": scope, "composition": record["composition"],
             "hill_formula": record["hill_formula"], "published": metrics,
             "baseline_source_doi": record["reference_doi"], "reference_id": "reference",

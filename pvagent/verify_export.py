@@ -123,6 +123,10 @@ def policy(events):
             p["catalog"] = {f"design-{i}" if i else base:
                             dict(rs_ohm_cm2=rs, device_project=True, device_bias_sign=data["device_bias_sign"])
                             for i, rs in enumerate(series)}
+            for i, alt in enumerate(data.get("designs", []), 1):
+                require(alt["project"] == read(RUN / f"inputs/alternative-{i}.json"), "Alternative dataset")
+                p["catalog"][f"alternative-{i}"] = dict(rs_ohm_cm2=alt["project"]["series"], device_project=True,
+                                                        device_bias_sign=alt["device_bias_sign"])
         else:
             require(choice["doi"] == original["source_doi"] and choice["published"] == original["published"],
                     "Bundled reference")

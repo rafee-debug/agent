@@ -33,7 +33,7 @@ def ifm_key():
             raise RuntimeError("Masked input unavailable. Attach IFM_API_KEY in Secrets.") from None
 
 def run_helioloop():
-    env = {k: v for k, v in os.environ.items() if k not in ("IFM_API_KEY", "LLM_API_KEY")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("IFM_", "LLM_", "HELIOLOOP_", "MODAL_"))}
     env["GIT_TERMINAL_PROMPT"] = "0"
     with tempfile.TemporaryDirectory(prefix="helioloop-src-") as tmp:
         repo = Path(tmp) / "agent"

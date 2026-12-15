@@ -83,13 +83,15 @@ def candidate_records(topic, observations):
             # Downloaded data must be corroborated by a matching bibliographic record.
             if output["provider"] != "local" and not prior:
                 continue
-            if prior and prior.get("model"):
+            if prior and prior.get("model") and output["provider"] != "reviewer":
                 continue
             metrics = data.get("published", prior["published"] if prior else {})
             if not consistent(metrics):
                 continue
             indexed[doi] = dict(doi=data["reference_doi"], title=data["title"], model="native",
                                 source_event=event, record=i, source=device["source"],
+                                designs=[{k: d[k] for k in ("composition", "hill_formula", "citation", "reference_doi")}
+                                         for d in data.get("designs", [])],
                                 published=metrics, provider=output["provider"], hill_formula=data["hill_formula"],
                                 reference_rs=validate_record(data), variants=data["series_resistances_ohm_cm2"],
                                 metrics_event=event if "published" in data else prior["source_event"],
@@ -132,7 +134,11 @@ def index_device(journal):
 def discover(journal):
     topic = journal.latest("topic")[2]["question"]
 
+    calls = {i: r for i, _, r in journal.records("discovery_call")}
+    done = [calls[r["call"]] for _, _, r in journal.records("discovery_result", "discovery_error")]
     def search(tool, function, **args):
+        if any(row["tool"] == tool and row["args"] == args for row in done):
+            return
         call = journal.log("discovery_call", {"role": "literature", "tool": tool, "args": args})
         try:
             output = function(**args)
@@ -149,6 +155,8 @@ def discover(journal):
     search("datasets", lambda **kw: datasets(journal.http, **kw), query=topic)
     seeds = candidate_records(topic, observations(journal))
     for paper in seeds[:2]:
+        search("literature", lambda **kw: agent.literature(journal.http, **kw),
+               provider="semantic_scholar", query="DOI:" + paper["doi"])
         search("citations", lambda **kw: agent.citations(journal.http, **kw), doi=paper["doi"])
         search("references", lambda **kw: agent.references(journal.http, **kw), doi=paper["doi"])
     candidates = candidate_records(topic, observations(journal))
