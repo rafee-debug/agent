@@ -100,6 +100,12 @@ class State(TypedDict, total=False):
 
 
 def run_lab(journal, protocol, planner):
+    if journal.latest("topic")[0]:
+        from .next_protocol import load_next_protocol
+        from .studies import load_study
+        journal.verify()
+        if load_next_protocol(journal, load_study(journal)) != protocol:
+            raise ValueError("Campaign differs from the human-confirmed protocol")
     evidence = Evidence(protocol)
     journal.log("lab_start", {})
 

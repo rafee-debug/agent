@@ -39,6 +39,9 @@ def verify_curve(journal, row, protocol):
     if row["output"]["curve"] not in row["files"]:
         raise ValueError("Curve missing from journal file hashes")
     curve = np.loadtxt(path, delimiter=",", skiprows=1).T
+    if "next_protocol_sha256" in protocol and "catalog" in protocol:
+        from .device_record import check_inputs_used
+        check_inputs_used(row, path, protocol["catalog"][row["args"]["case"]])
     if row["tool"] == "helioloop_device":
         native = json.loads((path.parent/"native.json").read_bytes())
         sign = row["output"]["bias_sign"]
@@ -137,9 +140,11 @@ def verify(journal, protocol):
 def main(*, on_event=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("run", "verify", "archive", "lookup", "reference-tandem"):
+    for name in ("run", "verify", "archive", "lookup", "reference-tandem", "discover"):
         p = sub.add_parser(name)
         p.add_argument("--run-dir", required=True, type=Path)
+        if name == "discover":
+            p.add_argument("--topic", required=True)
         if name == "archive":
             p.add_argument("--output", type=Path, help="New ZIP path (default: <run-dir>.zip)")
         if name == "run":
@@ -189,6 +194,13 @@ def main(*, on_event=None):
     with FileLock(str(args.run_dir/".run.lock"), timeout=1):
         j = Journal(args.run_dir, on_event=on_event)
         try:
+            from .review import protect_intake, submit
+            if args.command == "discover":
+                report = submit(j, args.topic, manifest()["inputs"])
+                print(json.dumps(report, indent=2))
+                return 0
+            if j.latest("topic")[0]:
+                protect_intake(j, args, manifest()["inputs"])
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
             if args.command in {"run", "verify"}:
                 protocol = load_next_protocol(j, protocol, getattr(args, "next_protocol", None))
@@ -231,6 +243,13 @@ def main(*, on_event=None):
                         if kind == "campaign" and IFM_ENDPOINT in (previous["endpoint"], planner.endpoint):
                             if (previous["endpoint"], previous["model"]) != (planner.endpoint, planner.model):
                                 parser.error("Resume with the original IFM endpoint and model or start a new run.")
+                    if j.latest("topic")[0] and j.latest()[1] == "run_status" and j.latest()[2]["status"] != "BLOCKED":
+                        report = verify(j, protocol)
+                        if report["status"] == "TARGET_MET":
+                            from .archivist import export_topic
+                            export_topic(j)
+                        print(json.dumps(report, indent=2))
+                        return 0 if report["status"] == "TARGET_MET" else 2
                     if not any(kind == "lab_start" for _, _, kind, *_ in j.events()):
                         try:
                             planner.check_endpoint(j)
@@ -246,6 +265,9 @@ def main(*, on_event=None):
                         os.environ["SOLCORE_USER_DATA"] = tmp
                         os.environ["MPLCONFIGDIR"] = tmp
                         report = run(j, protocol, planner)
+                    if j.latest("topic")[0] and report["status"] == "TARGET_MET":
+                        from .archivist import export_topic
+                        export_topic(j)
             print(json.dumps(report, indent=2))
             return 0 if args.command != "run" or report["status"] == "TARGET_MET" else 2
         finally:
