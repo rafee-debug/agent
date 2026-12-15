@@ -14,7 +14,7 @@ from filelock import FileLock
 
 from .agent import SIMULATION_TOOLS, menu, query_options, run, run_tool
 from .diagnostics import CONTROLS, SAMPLES, diagnose
-from .planner import Planner
+from .planner import IFM_ENDPOINT, Planner
 from .journal import SINGLE_REPLAY_REVISIONS, Journal, verify_historical
 from .lab import Evidence
 from .next_protocol import load_next_protocol
@@ -66,7 +66,18 @@ def verify(journal, protocol):
             selected = query = active_call = None
         if kind == "planner_error" and lab_started:
             role, _, _ = evidence.route()
-            blocked = row.get("agent") == role and role in {"literature", "simulation"} and "phase" not in row
+            if blocked:
+                raise ValueError("Planner retried without restarting the lab")
+            if row.get("blocking"):
+                if role not in {"literature", "simulation", "debugging"} or row["agent"] != role or active_call is not None:
+                    raise ValueError("Unexpected blocking planner error")
+                if row.get("phase") == "query":
+                    if role != "literature" or not selected or not query_options(selected) or query is not None:
+                        raise ValueError("No pending query to abandon")
+                    selected = None  # No tool call was made. Resume from the same evidence.
+                blocked = True
+            else:
+                blocked = row.get("agent") == role and role in {"literature", "simulation"} and "phase" not in row
         if kind == "decision":
             role, options, _ = evidence.route()
             choices = menu(options)
@@ -216,6 +227,10 @@ def main(*, on_event=None):
                     if any(k == "lookup_session" or (k == "run_status" and p["status"] == "REFERENCE_ONLY")
                            for _,_,k,p,*_ in j.events()):
                         parser.error("Use a separate run directory for the campaign")
+                    for _, _, kind, previous, *_ in j.events():
+                        if kind == "campaign" and IFM_ENDPOINT in (previous["endpoint"], planner.endpoint):
+                            if (previous["endpoint"], previous["model"]) != (planner.endpoint, planner.model):
+                                parser.error("Resume with the original IFM endpoint and model or start a new run.")
                     if not any(kind == "lab_start" for _, _, kind, *_ in j.events()):
                         try:
                             planner.check_endpoint(j)
