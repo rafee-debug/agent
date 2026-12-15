@@ -220,6 +220,8 @@ def format_query(journal, action, planner):
 def run_tool(journal, action, protocol, *, query=None):
     check_inputs()
     tool, args = action["tool"], action["args"]
+    if journal.latest("topic")[0] and not journal.latest("next_protocol_lock")[0]:
+        raise ValueError("Topic must be human-confirmed before tool execution")
     index = journal.log("tool_call", action)
     outbound = {**args, "query": query} if query is not None else args
     folder = journal.root / "calls" / f"{index:04}-{tool}"

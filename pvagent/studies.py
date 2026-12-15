@@ -10,6 +10,8 @@ from .physics import LOCK, digest
 
 def load_study(journal, path=None, expected=None):
     saved = journal.root / "inputs" / "study.json"
+    if (path or saved.exists()) and journal.latest("topic")[0]:
+        raise ValueError("Topic runs cannot be replaced by a study")
     original = Path(path).resolve() if path else saved
     if not path and not saved.exists():
         return json.loads(LOCK.read_bytes())

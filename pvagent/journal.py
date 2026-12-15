@@ -22,6 +22,8 @@ DEVICE_CLI = "161bc1d0eb453e8fd8824c6731da5f9d61bcf94ea1ee4bcd9fd5f80a2b82f3da"
 DEVICE_REVISION = "d41d00c016158608c15271cf3d5d3e642ef884ed"
 WINDOWS_TANDEM_LOCK = "b4427268d7ddc0331dbf4a44620e86df56ccb043cccf7a6e8150a8b6774afdad"
 SINGLE_REPLAY_REVISIONS = {
+    "dafe2f6455d5d80abcec4fda4282b4903fd188bd16c901ea944c9ebdb1710882":
+        "00ac462f3d5032b6f358e5e2e60df275c2d477eb",
     "0ec1c42c576a5285bd9ab8f0e0cd751580ec969164ab51d62d035e48c61d2190":
         "bb4987d3f2764050e3c371482e318a37d10b336b",
     "18c3bbf733c0b96941b980b181cd13eb0981b876f1d1cef374e28e6292fc328d":
@@ -61,6 +63,20 @@ class Journal:
         for n, utc, kind, body, prior, sha in self.db.execute(
                 "SELECT * FROM events WHERE n > ? ORDER BY n", (after,)):
             yield n, utc, kind, json.loads(body), prior, sha
+
+    def records(self, *kinds, after=0):
+        """Read fresh, committed messages without loading unrelated HTTP and critic payloads."""
+        marks = ",".join("?" for _ in kinds)
+        sql = f"SELECT n,kind,payload FROM events WHERE n>? AND kind IN ({marks}) ORDER BY n"
+        for n, kind, payload in self.db.execute(sql, (after, *kinds)):
+            yield n, kind, json.loads(payload)
+
+    def latest(self, *kinds):
+        sql = "SELECT n,kind,payload FROM events"
+        if kinds:
+            sql += " WHERE kind IN (" + ",".join("?" for _ in kinds) + ")"
+        row = self.db.execute(sql + " ORDER BY n DESC LIMIT 1", kinds).fetchone()
+        return (row[0], row[1], json.loads(row[2])) if row else (0, None, {})
 
     def verify(self):
         prior = "0"*64

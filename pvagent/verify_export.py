@@ -91,6 +91,41 @@ def policy(events):
                 p["catalog"] = {case["id"]: case for case in settings["cases"]}
             else:
                 p["absolute_tolerances"] = settings["absolute_tolerances"]
+    topics = [row for _, kind, row in events if kind == "topic"]
+    if topics:
+        (topic,) = topics
+        proposal_n, proposal = [(n, r) for n, k, r in events if k == "protocol_proposal"][-1]
+        (approval_n, approval), = [(n, r) for n, k, r in events if k == "human_confirmation"]
+        (lock_n,) = [n for n, k, _ in events if k == "next_protocol_lock"]
+        db_lines = (RUN / "events.jsonl").read_text("utf-8").splitlines()
+        require(approval["approved"] is True and lock_n == approval_n + 1 == proposal_n + 2
+                and approval["proposal_sha256"] == json.loads(db_lines[proposal_n-1])["sha"]
+                and proposal["topic"] == topic["question"]
+                and all(n > lock_n for n, k, _ in events if k in {"campaign", "manifest", "critic", "tool_call"})
+                and approval["draft"] == read(RUN / "inputs/next-protocol.json"), "Human confirmation")
+        require(type(approval["choice"]) is int and 0 <= approval["choice"] < len(proposal["candidates"]),
+                "Invalid reviewed choice")
+        choice = proposal["candidates"][approval["choice"]]
+        require(choice["source_event"] == approval["source_event"] and target > choice["published"]["pce_pct"],
+                "Invalid reviewed source or target")
+        original = read(lock)
+        require(choice["runnable"] and choice["doi"] == p["source_doi"]
+                and all(limit <= original["absolute_tolerances"][k]
+                        for k, limit in p["absolute_tolerances"].items()), "Reviewed design")
+        if choice["model"] == "native":
+            output = events[approval["source_event"]-1][2]["output"]
+            data = output["devices"][choice["record"]]["record"]
+            require(data["reference_doi"] == choice["doi"]
+                    and data["project"] == read(RUN / "inputs/reviewed-project.json"), "Native dataset")
+            p["published"] = choice["published"]
+            base = "reference"
+            series = [data["project"]["series"], *data["series_resistances_ohm_cm2"]]
+            p["catalog"] = {f"design-{i}" if i else base:
+                            dict(rs_ohm_cm2=rs, device_project=True, device_bias_sign=data["device_bias_sign"])
+                            for i, rs in enumerate(series)}
+        else:
+            require(choice["doi"] == original["source_doi"] and choice["published"] == original["published"],
+                    "Bundled reference")
     campaigns = [row for _, kind, row in events if kind == "campaign"]
     require(campaigns and not all(locks.values()), "Invalid campaign locks")
     for campaign in campaigns:
