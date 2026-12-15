@@ -123,7 +123,7 @@ def verify(journal, protocol):
             "accepted_designs": evidence.verdict["accepted_designs"], "tool_results": len(evidence.results)}
 
 
-def main():
+def main(*, on_event=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("run", "verify", "archive", "lookup", "reference-tandem"):
@@ -176,7 +176,7 @@ def main():
                 return verify_historical(args.run_dir, "single", revision)
     args.run_dir.mkdir(parents=True, exist_ok=True)
     with FileLock(str(args.run_dir/".run.lock"), timeout=1):
-        j = Journal(args.run_dir)
+        j = Journal(args.run_dir, on_event=on_event)
         try:
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
             if args.command in {"run", "verify"}:

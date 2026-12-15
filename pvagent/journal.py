@@ -22,6 +22,8 @@ DEVICE_CLI = "161bc1d0eb453e8fd8824c6731da5f9d61bcf94ea1ee4bcd9fd5f80a2b82f3da"
 DEVICE_REVISION = "d41d00c016158608c15271cf3d5d3e642ef884ed"
 WINDOWS_TANDEM_LOCK = "b4427268d7ddc0331dbf4a44620e86df56ccb043cccf7a6e8150a8b6774afdad"
 SINGLE_REPLAY_REVISIONS = {
+    "18c3bbf733c0b96941b980b181cd13eb0981b876f1d1cef374e28e6292fc328d":
+        "b6f355182263a63bf79c654a04eb772c0e409e36",
     DEVICE_CLI: DEVICE_REVISION,
     "be46f36b9910aaec9014f73df7d2568e23cfcb70ff66e297abc107f7bbc97cda":
         "6bc7f904f84785ebcb8bfde9ac09d77f82b47b23",
@@ -33,7 +35,8 @@ def canonical(obj):
 
 
 class Journal:
-    def __init__(self, folder):
+    def __init__(self, folder, *, on_event=None):
+        self.on_event = on_event
         self.root = Path(folder).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(self.root / "journal.sqlite3")
@@ -48,6 +51,8 @@ class Journal:
         with self.db:
             self.db.execute("INSERT INTO events VALUES (?,?,?,?,?,?)",
                             (n, utc, kind, canonical(payload), prior, sha))
+        if self.on_event:
+            self.on_event(n, kind, payload)
         return n
 
     def events(self, *, after=0):
@@ -73,7 +78,8 @@ class Journal:
         return {p.relative_to(self.root).as_posix(): digest(p) for p in paths if p.is_file()}
 
     def http(self, method, url, *, params=None, json=None, headers=None, timeout=35):
-        # Authentication headers never enter the ledger.
+        # Never archive credentials, even when a provider echoes its request headers.
+        token = (headers or {}).get("Authorization", "").removeprefix("Bearer ")
         send = {"method": method, "url": url, "params": params, "body": json}
         for attempt in range(2):
             n = self.log("http_request", {**send, "attempt": attempt+1})
@@ -81,11 +87,14 @@ class Journal:
                 r = requests.request(method, url, params=params, json=json, headers=headers,
                                      timeout=timeout)
             except requests.RequestException as exc:
-                self.log("http_error", {"request": n, "error": str(exc)})
+                self.log("http_error", {"request": n, "error": type(exc).__name__ if token else str(exc)})
                 if attempt or "export.arxiv.org" in url:
                     raise
                 time.sleep(1)
                 continue
+            if token and (token.encode() in r.content or token in r.headers.get("Content-Type", "")):
+                self.log("http_error", {"request": n, "error": "credential_echo"})
+                raise ValueError("Endpoint returned a credential. Response discarded.")
             folder = self.root / "http"
             folder.mkdir(exist_ok=True)
             path = folder / f"{n:04}.body"

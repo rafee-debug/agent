@@ -149,6 +149,27 @@ class TestCampaignArchive(unittest.TestCase):
         self.assertNotEqual(check.returncode, 0)
         self.assertIn("Curve at call", check.stderr)
 
+    def test_notebook_replays_accepted_catalog_and_reuses_only_matching_zip(self):
+        from notebooks import runner
+
+        head = self.catalog_run()
+        output = self.source.with_name(self.source.name + ".zip")
+        lines = []
+        with patch.object(sys, "argv", ["runner.py", "run", "--run-dir", str(self.source)]), \
+                patch("pvagent.__main__.main", side_effect=AssertionError("re-ran completed study")):
+            self.assertEqual(runner.campaign(self.source, lines.append), 0)
+            self.assertIn(f"Verified ZIP: {output}", lines)
+            with zipfile.ZipFile(output) as package:
+                package.extractall(self.bundle)
+            audit = command(self.bundle, "-I", "-S", "verify_export.py")
+            self.assertEqual(audit.returncode, 0, audit.stderr)
+            self.assertEqual(json.loads(audit.stdout)["journal_head"], head)
+            with patch("pvagent.archive.archive", side_effect=AssertionError("duplicate archive")):
+                self.assertEqual(runner.campaign(self.source, lines.append), 0)
+                output.write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "Existing ZIP"):
+                    runner.campaign(self.source, lines.append)
+
     def test_reject_failed_or_corrupt_runs_and_preserve_existing_output(self):
         output = self.tmp / "campaign.zip"
         with self.assertRaisesRegex(ValueError, "TARGET_MET"):
