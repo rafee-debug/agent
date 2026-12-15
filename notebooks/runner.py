@@ -19,7 +19,7 @@ PREFIX = "helioloop> "
 
 def environment():
     env = os.environ.copy()
-    for name in (*SETTINGS, "PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "CONDA_PREFIX"):
+    for name in (*SETTINGS, "IFM_API_KEY", "PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "CONDA_PREFIX"):
         env.pop(name, None)
     env.update(MPLBACKEND="Agg", PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1",
                PIP_DISABLE_PIP_VERSION_CHECK="1", UV_NO_PROGRESS="1", OPENBLAS_NUM_THREADS="1",
@@ -127,8 +127,10 @@ def progress(emit, n, kind, row):
         for check in row.get("observations", []):
             if not check.get("passed", True):
                 emit(f"Failed check: {check.get('field', row['check'])}")
+    elif kind == "planner_rejection":
+        emit(f"#{n} invalid planner reply on attempt {row['attempt']}: {row['cause']}")
     elif kind == "planner_error":
-        emit(f"#{n} planner error in {row['agent']}: {row['error_type']}")
+        emit(f"#{n} planner error in {row['agent']}: {row.get('cause', row['error_type'])}")
     elif kind == "http_response" and row["status"] >= 400:
         emit(f"#{n} HTTP {row['status']} for request #{row['request']}")
     elif kind == "http_error":

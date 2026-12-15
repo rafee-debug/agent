@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 from . import agent
 from .critic import result_summary
 from .diagnostics import diagnose
+from .planner import IFM_ENDPOINT, InvalidReply
 
 
 class Evidence:
@@ -20,10 +21,14 @@ class Evidence:
         self.pending = None
         self.verdict = result_summary([], protocol)
         self.cursor = 0
+        self.planner_failure = None
 
     def apply(self, kind, row):
         if kind == "lab_start":
             self.failed.clear()
+            self.planner_failure = None
+        elif kind == "planner_error" and row.get("blocking"):
+            self.planner_failure = row["cause"]
         elif kind == "tool_result":
             self.results.append(row)
             if row["tool"] in agent.ENGINES:
@@ -79,7 +84,7 @@ class Evidence:
         if status == "REPRODUCTION_FAILED":
             message = agent.reproduction_failure(self.verdict["reproduction"])
         elif status == "BLOCKED":
-            message = "See the journal for tool or planner errors before retrying."
+            message = self.planner_failure or "See the journal for tool or planner errors before retrying."
         elif status == "SEARCH_EXHAUSTED":
             message = "The admissible search finished without a design meeting the locked target."
         return {"status": status, "message": message, "scope": self.protocol["scope"], **self.verdict,
@@ -102,17 +107,25 @@ def run_lab(journal, protocol, planner):
         role, _, status = evidence.read(journal).route()
         return {"role": role, "status": status or "RUNNING"}
 
+    ifm = planner.endpoint == IFM_ENDPOINT
+
+    def planner_error(role, exc, **details):
+        if ifm:
+            cause = str(exc) if isinstance(exc, InvalidReply) else type(exc).__name__
+            details.update(blocking=True, cause=cause)
+        journal.log("planner_error", {"agent": role, "error_type": type(exc).__name__, **details})
+
     def select(role, options):
         device_missed = evidence.verdict["reproduction"]["helioloop_device"]["status"] == "missed"
         recovery = evidence.diagnostics and not evidence.verdict["reference_validated"]
         fixed = (role == "debugging" and not device_missed) or (role != "debugging" and recovery)
-        if not fixed:
+        if ifm or not fixed:
             try:
                 return agent.decide_role(journal, options, evidence.results, protocol, planner, agent=role,
                                     diagnostics=evidence.diagnostics, verdict=evidence.verdict)
             except Exception as exc:
-                journal.log("planner_error", {"agent": role, "error_type": type(exc).__name__})
-                if role != "debugging":
+                planner_error(role, exc)
+                if ifm or role != "debugging":
                     return None
         return agent.record_decision(journal, role, agent.menu(options), "A1", None)
 
@@ -138,7 +151,13 @@ def run_lab(journal, protocol, planner):
         action = next_action("literature")
         if action is None:
             return {"status": "BLOCKED"}
-        query = agent.format_query(journal, action, planner)
+        try:
+            query = agent.format_query(journal, action, planner)
+        except Exception as exc:
+            if not ifm:
+                raise
+            planner_error("literature", exc, phase="query")
+            return {"status": "BLOCKED"}
         return execute_tool(action) if query is None else execute_tool(action, query=query)
 
     def simulation(_state):
@@ -147,6 +166,8 @@ def run_lab(journal, protocol, planner):
 
     def debugging(_state):
         action = next_action("debugging")
+        if action is None:
+            return {"status": "BLOCKED"}
         row = diagnose(action["args"]["check"], journal.root, protocol, evidence.results)
         journal.log("diagnostic", row)
         return {"status": "RUNNING"}

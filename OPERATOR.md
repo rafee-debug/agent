@@ -37,6 +37,8 @@ python -m pvagent verify --run-dir runs/tandem-check
 
 ## Configure the action picker
 
+The [hosted notebook](notebooks/README.md) sets the IFM endpoint and model and reads `IFM_API_KEY`. The CLI uses the settings below. For `https://api.ifm.ai/v1`, the picker uses the low reasoning effort setting in `chat_template_kwargs`, a 4,096-token cap per request and up to three attempts per choice. It accepts only a complete JSON object with a single permitted action ID. Rejections are journaled without copying model text into progress messages. Resume with the same endpoint, model and implementation.
+
 Before starting a campaign, set these three environment variables in the process that launches HelioLoop.
 
 | Variable | Value |
@@ -45,7 +47,7 @@ Before starting a campaign, set these three environment variables in the process
 | `LLM_API_KEY` | Bearer credential for that server. Supply it through your environment or secret manager. The journal omits authorization headers. |
 | `LLM_MODEL_NAME` | Exact model ID or served alias that supports strict JSON Schema output. |
 
-The runner sends one authenticated chat-completion request with a single allowed answer, `ready`, before scheduling research actions. A missing setting, connection or authentication error, or invalid probe response fails startup. Live decisions use the same one-field enum, temperature 0 and seed 73. For the bundled server, pass `-StartLocalPlanner` to the PowerShell launcher and set the URL to `http://127.0.0.1:<port>/v1`. The launcher configures its alias and key from the same environment. Verification and standalone retrieval run without planner configuration.
+The runner starts with an authenticated chat-completion request with a single allowed answer, `ready`, before scheduling research actions. A missing setting, connection or authentication error, or invalid probe response fails startup. Live decisions use the same one-field enum, temperature 0 and seed 73. For the bundled server, pass `-StartLocalPlanner` to the PowerShell launcher and set the URL to `http://127.0.0.1:<port>/v1`. The launcher configures its alias and key from the same environment. Verification and standalone retrieval run without planner configuration.
 
 ## Direct a prospective study
 
