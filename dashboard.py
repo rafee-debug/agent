@@ -18,7 +18,8 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from filelock import FileLock
 
 from pvagent.next_protocol import ACTIVE, METRICS, read_draft
-from pvagent.planner import Planner, api_endpoint
+from pvagent.planner import IFM_ENDPOINT, IFM_MODEL, Planner, api_endpoint, ifm_keys
+from operations import Meter, Vault, activity
 
 ROOT = ACTIVE.parents[1]
 PLANNER_KEYS = ("LLM_API_URL", "LLM_MODEL_NAME", "LLM_API_KEY")
@@ -49,7 +50,7 @@ def recorded_run(folder):
             if row:
                 verdict = json.loads(row[0])
     result = folder / "result.json"
-    if result.is_file():
+    if result.is_file() and not last:
         verdict = json.loads(result.read_bytes())
     return last, verdict
 
@@ -69,13 +70,56 @@ def baseline_engines(verdict):
 
 
 class Dashboard:
-    def __init__(self, root=ROOT):
+    def __init__(self, root=ROOT, *, tunnel_key=None):
         self.root = root.resolve()
         self.draft_file = self.root / "runs/.dashboard/next-protocol.json"
         self.planner = {name: os.environ.get(name, "") for name in PLANNER_KEYS}
+        self.tunnel_key = tunnel_key
+        self.meter = Meter()
+        self.operational = {}
+        self.vault = Vault(self.draft_file.with_name("keys.bin"), os.getenv("HELIOLOOP_VAULT_KEY"))
+        initial = json.loads(os.getenv("IFM_API_KEYS", "[]"))
+        if os.getenv("IFM_API_KEY"):
+            initial = [os.environ["IFM_API_KEY"], *initial]
+        self.keys = list(ifm_keys(self.vault.load(initial)))
+        if tunnel_key or self.keys:
+            self.configure_ifm()
         self.token = secrets.token_urlsafe(24)
         self.run = None
         self.process = None
+
+    def configure_ifm(self):
+        self.planner = {"LLM_API_URL": IFM_ENDPOINT, "LLM_MODEL_NAME": IFM_MODEL,
+                        "LLM_API_KEY": self.keys[0] if self.keys else "",
+                        "IFM_API_KEYS": json.dumps(self.keys[1:])}
+
+    def change_keys(self, form):
+        if self.process and self.process.poll() is None:
+            raise ValueError("Wait for the current process to finish before changing credentials")
+        keys = list(self.keys)
+        if form.get("remove"):
+            slot = int(form["remove"]) - 1
+            if not 0 <= slot < len(keys):
+                raise ValueError("Unknown credential")
+            keys.pop(slot)
+        else:
+            keys.append(form["new_key"].strip())
+        keys = list(ifm_keys(keys))
+        self.vault.save(keys)
+        self.keys = keys
+        self.configure_ifm()
+
+    def health(self):
+        status = self.meter.sample(self)
+        if self.run:
+            try:
+                last, verdict = recorded_run(self.run)
+                status.update(activity(self.run))
+            except (OSError, ValueError, sqlite3.Error):
+                return {**status, **self.operational, "journal_status": "unavailable"}
+            status.update(last_event={k: last[k] for k in ("n", "kind", "utc")} if last else None,
+                          verdict=verdict.get("status"))
+        return {**status, **self.operational}
 
     def draft(self):
         if self.draft_file.exists():
@@ -85,6 +129,8 @@ class Dashboard:
                 "target_pct": protocol["target"]["value"]}
 
     def save(self, form):
+        if self.tunnel_key:
+            raise ValueError("The scheduled worker accepts reviewed IFM missions only")
         tolerances = {metric: float(form[metric]) for metric in METRICS}
         draft = read_draft({"source_doi": form["source_doi"].strip(), "absolute_tolerances": tolerances,
                             "target_pct": float(form["target_pct"])})
@@ -92,6 +138,11 @@ class Dashboard:
                    "LLM_MODEL_NAME": form["LLM_MODEL_NAME"].strip()}
         if form["LLM_API_KEY"]:
             updated["LLM_API_KEY"] = form["LLM_API_KEY"].strip()
+        if self.keys:
+            self.configure_ifm()
+            updated = self.planner
+        elif not form["LLM_API_KEY"] and updated["LLM_API_URL"] != self.planner["LLM_API_URL"]:
+            updated["LLM_API_KEY"] = ""
         # The protocol can be saved before the planner is configured.
         if updated["LLM_API_URL"]:
             api_endpoint(updated["LLM_API_URL"])
@@ -110,10 +161,16 @@ class Dashboard:
         self.start(folder, "run", "--next-protocol", str(snapshot))
 
     def start(self, folder, command, *extra):
-        with (folder / "campaign.log").open("wb") as log:
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("MODAL_", "HELIOLOOP_", "IFM_", "LLM_"))}
+        if command == "run":
+            env.update(self.planner)
+        if self.tunnel_key:
+            atomic_json(self.draft_file.with_name("current.json"),
+                        dict(folder=folder.name, command=command, extra=extra))
+        with (folder / "campaign.log").open("ab") as log:
             self.process = subprocess.Popen(
                 [sys.executable, "-u", "-B", "-m", "pvagent", command, "--run-dir", str(folder), *extra],
-                cwd=self.root, env={**os.environ, **self.planner},
+                cwd=self.root, env=env,
                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
@@ -143,7 +200,7 @@ class Dashboard:
         if self.process and self.process.poll() is None:
             raise ValueError("A dashboard run is already active.")
         if not adding:
-            Planner.from_env(self.planner)
+            self.require_ifm()
         folder = self.run_folder(form["run"])
         with FileLock(str(folder / ".run.lock"), timeout=1):
             journal = Journal(folder)
@@ -153,7 +210,8 @@ class Dashboard:
                               "hill_formula": form["hill_formula"], "device_bias_sign": int(form["polarity"]),
                               "spectrum": form["spectrum"], "incident_W_m2": 1000,
                               "two_diode_SI": {key: float(form[key]) for key in DIODE_FIELDS},
-                              "series_resistances_ohm_cm2": [float(rs) for rs in form["variants"].split(",")]}
+                              "series_resistances_ohm_cm2": [float(rs) for rs in form["variants"].split(",") if rs.strip()]}
+                    device["designs"] = json.loads(form.get("designs") or "[]")
                     if any(form.get("published_" + k, "") for k in METRICS):
                         device["published"] = {k: float(form["published_" + k]) for k in METRICS}
                     supplement(journal, ticket=form["ticket"], choice=int(form["choice"]),
@@ -164,6 +222,24 @@ class Dashboard:
                 confirm(journal, approved=form.get("approval") == "yes", ticket=form["ticket"],
                         choice=int(form["choice"]), target=float(form["target_pct"]),
                         tolerances={k: float(form[k]) for k in METRICS}, inputs=manifest()["inputs"])
+        self.start(folder, "run")
+
+    def require_ifm(self):
+        planner = Planner.from_env(self.planner)
+        if (planner.endpoint, planner.model) != (IFM_ENDPOINT, IFM_MODEL):
+            raise ValueError("Configure IFM K2 Horizon before confirming the topic")
+
+    def resume_run(self, form):
+        if self.process and self.process.poll() is None:
+            raise ValueError("A dashboard run is already active")
+        folder = self.run_folder(form["run"])
+        from pvagent.journal import Journal
+        journal = Journal(folder)
+        with closing(journal.db):
+            journal.verify()
+            if not journal.latest("human_confirmation")[0] or not journal.latest("next_protocol_lock")[0]:
+                raise ValueError("A reviewed protocol is required")
+        self.require_ifm()
         self.start(folder, "run")
 
     def confirm(self, form):
@@ -186,8 +262,10 @@ class Dashboard:
         return [folder for _, folder in sorted(found, reverse=True)]
 
     def mask(self, text):
-        key = self.planner["LLM_API_KEY"]
-        return text.replace(key, "[redacted]") if key else text
+        for key in sorted([*self.keys, self.planner["LLM_API_KEY"]], key=len, reverse=True):
+            if key:
+                text = text.replace(key, "[redacted]")
+        return text
 
 
 STYLE = """
@@ -244,7 +322,7 @@ DIODE_FIELDS = {"jsc": "Photocurrent (A/m²)", "j01": "J01 (A/m²)", "j02": "J02
 
 def supplemental_form(review, hidden):
     options = "".join(f'<option value="{i}">{escape(p["doi"])} · {escape(p["title"])}</option>'
-                      for i, p in enumerate(review["candidates"]) if not p["runnable"])
+                      for i, p in enumerate(review["candidates"]) if p["model"] != "bundled")
     if not options:
         return ""
     diode = "".join(f'<label>{label}<input name="{k}" type="number" step="any" required></label>'
@@ -264,7 +342,8 @@ def supplemental_form(review, hidden):
 <h3>Solcore two-diode inputs</h3><div class="limits">{diode}</div>
 <h3>Published measurements</h3><small>Enter all four from one cited dataset, or leave all blank to use the extracted set.</small>
 <div class="limits">{metrics}</div>
-<label>Screening resistances (Ω·cm², comma separated)<input name="variants" required></label>
+<label>Screening resistances (Ω·cm², comma separated)<input name="variants"></label>
+<label>Additional cited native designs (optional JSON array)<textarea name="designs"></textarea></label>
 <label><input name="spectrum" type="checkbox" value="AM1.5G" required>These data use AM1.5G at 1,000 W/m² and 300 K.</label>
 <button name="action" value="supplement">Update proposal for review</button></form></details>"""
 
@@ -304,11 +383,18 @@ def review_panel(app, folder, last):
         spans = escape(" · ".join(record.get("excerpts", {}).values()))
         if record["runnable"]:
             variants = record.get("variants")
-            domain = (", ".join(map(str, variants)) if variants else "0.20–3.67 in 0.01 steps")
+            domain = (", ".join(map(str, variants)) if variants is not None else "0.20–3.67 in 0.01 steps")
+            inputs = ""
+            if record["model"] == "native":
+                with closing(sqlite3.connect((folder/"journal.sqlite3").as_uri()+"?mode=ro", uri=True)) as db:
+                    payload, = db.execute("SELECT payload FROM events WHERE n=?", (record["source_event"],)).fetchone()
+                data = json.loads(payload)["output"]["devices"][record["record"]]["record"]
+                inputs = "<details><summary>Review complete simulation inputs and variants</summary><pre>" + escape(
+                    json.dumps(data, indent=2)) + "</pre></details>"
             ready.append(f"""<div class="candidate"><label><input type="radio" name="choice" value="{i}"
 required>{title}</label>{source}<div class="facts">{facts}</div>
 <small>Reference {record["reference_rs"]} Ω·cm² · Screening {escape(domain)} Ω·cm²</small>
-<small>{escape(record["source"])} · {escape(record["hill_formula"])} {spans}</small></div>""")
+<small>{escape(record["source"])} · {escape(record["hill_formula"])} {spans}</small>{inputs}</div>""")
         else:
             issues = ["No matching simulation inputs"]
             if record["missing_metrics"]:
@@ -350,7 +436,8 @@ def render(app, selected, message="", error=False):
     locked = json.loads(snapshot.read_bytes()) if snapshot and snapshot.is_file() else None
     process_code = app.process.poll() if folder and folder == app.run and app.process else None
     active = folder and folder == app.run and app.process is not None and process_code is None
-    status = verdict.get("status") or ("RUNNING" if active else "NO RECORDED VERDICT")
+    status = ("RUNNING" if active and (not last or last["kind"] != "run_status")
+              else verdict.get("status") or "NO RECORDED VERDICT")
     if last and last["kind"] == "protocol_proposal":
         status = last["payload"]["status"]
     diagnosis = verdict.get("message")
@@ -360,6 +447,13 @@ def render(app, selected, message="", error=False):
     if locked:
         foot = f'<p class="source">Run reference DOI {escape(locked["source_doi"])} · '
         foot += f'Target {escape(str(locked["target_pct"]))}%</p>'
+    if folder and locked and folder.name.startswith("topic-") and not active and status != "TARGET_MET":
+        foot += (f'<form method="post"><input type="hidden" name="token" value="{app.token}">'
+                 f'<input type="hidden" name="run" value="{escape(folder.relative_to(app.root).as_posix())}">'
+                 '<button name="action" value="resume">Resume or verify reviewed run</button></form>')
+    if folder and (folder / "finding.md").is_file() and last and last["kind"] == "run_status":
+        link = "/finding?" + urlencode({"run": folder.relative_to(app.root).as_posix()})
+        foot += f'<a class="download" href="{escape(link)}">Read finding.md</a>'
     if folder and (folder / "archive.json").is_file() and verdict.get("status") == "TARGET_MET":
         link = "/archive?" + urlencode({"run": folder.relative_to(app.root).as_posix()})
         foot += f'<a class="download" href="{escape(link)}">Download verified evidence ZIP</a>'
@@ -402,26 +496,12 @@ def render(app, selected, message="", error=False):
         diagnosis_html += '<details><summary>Recorded baseline misses</summary><pre>'
         diagnosis_html += escape(json.dumps(recorded_misses, indent=2)) + '</pre></details>'
     review = review_panel(app, folder, last)
+    remove = "".join(f'<button name="remove" value="{i}" formnovalidate>Remove key {i}</button>'
+                     for i in range(1, len(app.keys)+1))
+    persistence = "Encrypted storage" if app.vault.cipher else "Session only"
+    health = escape(json.dumps(app.health(), indent=2))
     refresh = '<meta http-equiv="refresh" content="8">' if active and not review else ""
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HelioLoop · Research dashboard</title>{refresh}<style>{STYLE}</style></head>
-<body><header><span>HELIOLOOP</span><h1>Research dashboard</h1></header>
-<main>{notice}
-<section class="topic"><h2>Start with a research question</h2>
-<form class="search" method="post"><input type="hidden" name="token" value="{app.token}">
-<input aria-label="Research question" name="topic" required minlength="3" maxlength="500"
-placeholder="How does series resistance affect mixed tin–lead perovskite cells?">
-<button class="primary" name="action" value="discover">Find references</button></form>
-<small>The literature role records source searches. You review the reference and target before any simulation.</small></section>
-{review}
-<section aria-labelledby="run-heading"><h2 id="run-heading">Run status</h2>{run_picker}
-<div class="verdict{alert}">{escape(status)}</div>
-<dl><dt>Baseline engines</dt><dd>{escape(baseline_engines(verdict))}</dd>
-<dt>Accepted designs</dt><dd><code>{agrees}</code></dd></dl>
-{diagnosis_html}{foot}
-<h3>Last journal entry</h3>{event}</section>
-<section aria-labelledby="settings-heading"><h2 id="settings-heading">Next single-junction run</h2>
+    settings = "" if app.tunnel_key else f"""<section aria-labelledby="settings-heading"><h2 id="settings-heading">Next single-junction run</h2>
 <form method="post"><input type="hidden" name="token" value="{app.token}">
 <label>Reference DOI<input name="source_doi" value="{escape(draft['source_doi'])}" required maxlength="256"></label>
 <small>DOI used for literature lookup. The bundled device deck and baseline measurements are fixed.</small>
@@ -435,8 +515,35 @@ value="{draft['target_pct']}" required></label>
 <small>{'Key set for this session. Leave blank to keep it.' if app.planner['LLM_API_KEY'] else 'Key is held in memory for this session.'}</small>
 <div class="actions"><button name="action" value="save">Save settings</button>
 <button class="primary" name="action" value="run">Save and start run</button></div></form></section>
+"""
+    page = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelioLoop · Research dashboard</title>{refresh}<style>{STYLE}</style></head>
+<body><header><span>HELIOLOOP</span><h1>Research dashboard</h1></header>
+<main>{notice}
+<section><h2>Compute</h2><a href="/status">Live status JSON</a><pre>{health}</pre></section>
+<section><h2>IFM credentials</h2><p>{IFM_MODEL} · {len(app.keys)} configured · {persistence}</p>
+<form method="post"><input type="hidden" name="token" value="{app.token}">
+<input type="hidden" name="action" value="credentials">
+<label>New API key<input name="new_key" type="password" autocomplete="off" required></label>
+<button>Add IFM key</button>{remove}</form></section>
+<section class="topic"><h2>Start with a research question</h2>
+<form class="search" method="post"><input type="hidden" name="token" value="{app.token}">
+<input aria-label="Research question" name="topic" required minlength="3" maxlength="500"
+placeholder="How does series resistance affect mixed tin–lead perovskite cells?">
+<button class="primary" name="action" value="discover">Find references</button></form>
+<small>The literature role records source searches. You review the reference and target before any simulation.</small></section>
+{review}
+<section aria-labelledby="run-heading"><h2 id="run-heading">Run status</h2>{run_picker}
+<div class="verdict{alert}">{escape(status)}</div>
+<dl><dt>Baseline engines</dt><dd>{escape(baseline_engines(verdict))}</dd>
+<dt>Accepted designs</dt><dd><code>{agrees}</code></dd></dl>
+{diagnosis_html}{foot}
+<h3>Last journal entry</h3>{event}</section>
+{settings}
 <section class="evidence"><h2>Research write-up</h2><a href="/paper">{escape(heading)} · PAPER.md</a></section>
 </main></body></html>"""
+    return page
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -444,6 +551,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def local_request(self):
+        key = self.server.app.tunnel_key
+        if key:
+            return secrets.compare_digest(self.headers.get("X-Lab-Tunnel", "").encode(), key.encode())
         port = self.server.server_port
         return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
 
@@ -464,7 +574,29 @@ class Handler(BaseHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         app = self.server.app
-        if url.path == "/archive":
+        if url.path == "/status":
+            self.send(HTTPStatus.OK, json.dumps(app.health()), "application/json")
+        elif url.path == "/finding":
+            from pvagent.journal import Journal
+            from pvagent.next_protocol import load_next_protocol
+            from pvagent.studies import load_study
+            from pvagent.finding import finding
+            try:
+                folder = app.run_folder(parse_qs(url.query).get("run", [""])[0])
+                text = (folder / "finding.md").read_text(encoding="utf-8")
+                journal = Journal(folder)
+                with closing(journal.db):
+                    journal.verify()
+                    protocol = load_next_protocol(journal, load_study(journal))
+                    from pvagent.__main__ import verify
+                    verify(journal, protocol)
+                    if text != finding(list(journal.events()), protocol):
+                        raise ValueError("Finding differs from evidence")
+            except (ValueError, KeyError, OSError, sqlite3.Error):
+                self.send_error(HTTPStatus.NOT_FOUND)
+                return
+            self.send(HTTPStatus.OK, text, "text/plain")
+        elif url.path == "/archive":
             from pvagent.archivist import destination
             from pvagent.physics import digest
             try:
@@ -518,7 +650,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(HTTPStatus.FORBIDDEN)
                 return
             action = form.get("action")
-            if action == "discover":
+            if action == "credentials":
+                app.change_keys(form)
+            elif action == "resume":
+                app.resume_run(form)
+            elif action == "discover":
                 app.discover(form["topic"])
             elif action == "supplement":
                 app.review(form, adding=True)
@@ -530,11 +666,13 @@ class Handler(BaseHTTPRequestHandler):
                     app.launch()
             else:
                 raise ValueError("Unknown dashboard action.")
-            destination = "/?saved=1" if action == "save" else "/?" + urlencode({
+            destination = "/?saved=1" if action in ("save", "credentials") else "/?" + urlencode({
                 "run": app.run.relative_to(app.root).as_posix()})
         except (ValueError, OSError, KeyError, TypeError, sqlite3.Error) as exc:
             self.send(HTTPStatus.BAD_REQUEST, render(app, "", str(exc), error=True))
             return
+        if app.tunnel_key:
+            app.operational["dirty"] = True
         self.send_response(HTTPStatus.SEE_OTHER)
         self.send_header("Location", destination)
         self.end_headers()

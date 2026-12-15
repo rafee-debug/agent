@@ -1,5 +1,7 @@
 # HelioLoop
 
+[Review a new question](OPERATOR.md#review-an-open-question) · [Run the scheduled lab on Modal](MODAL.md)
+
 [Run the single-junction research campaign in one Jupyter cell](notebooks/README.md) with a hosted Linux CPU runtime, your planner endpoint and the bundled study or a preregistered catalog. Accepted runs produce a verified evidence ZIP.
 
 ## HelioLoop Device Simulator

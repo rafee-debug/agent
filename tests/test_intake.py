@@ -218,6 +218,7 @@ class TestLab(unittest.TestCase):
         with patch.dict(os.environ, self.app.planner), patch("pvagent.planner.Planner.check_endpoint"), \
                 patch("pvagent.planner.Planner.pick", side_effect=choose), \
                 patch.object(sys, "argv", ["pvagent", "run", "--run-dir", str(self.folder)]), \
+                patch("requests.request", side_effect=OSError("offline")), \
                 patch("pvagent.agent.materials", return_value={"total": 0, "entries": []}), \
                 patch("pvagent.agent.solcore_run", side_effect=solver("solcore")), \
                 patch("pvagent.agent.device_run", side_effect=solver("helioloop_device")), \
@@ -229,6 +230,9 @@ class TestLab(unittest.TestCase):
         self.assertEqual([r["agent"] for _, _, r in self.j.records("decision")], ["literature"] + ["simulation"]*4)
         self.assertEqual(len(list(self.j.records("critic"))), 4)
         self.assertEqual(self.j.latest("critic")[2]["accepted_designs"], ["design-1"])
+        summary = (self.folder/"finding.md").read_text()
+        self.assertIn("NOT YET", summary)
+        self.assertIn(head, summary)
         self.assertIn("Download verified evidence ZIP", render(Dashboard(self.tmp), "runs/topic"))
         self.assertEqual(json.loads((self.folder / "archive.json").read_bytes())["journal_head"], head)
         bundle = self.tmp / "extracted"
@@ -244,3 +248,57 @@ class TestLab(unittest.TestCase):
         self.assertEqual(requests.get(link, timeout=5).content, destination(self.folder).read_bytes())
         destination(self.folder).write_bytes(b"bad zip")
         self.assertEqual(requests.get(link, timeout=5).status_code, 404)
+
+    def test_native_misses_only_probe_measured_failures_and_never_archive(self):
+        self.native["published"] = {**P["published"], "voc_V": 0.72,
+                                    "pce_pct": 0.72 * P["published"]["jsc_mA_cm2"] * P["published"]["ff_pct"]/100}
+        self.discover()
+        with patch("dashboard.subprocess.Popen"):
+            self.app.confirm(self.form)
+        events = [json.loads(line) for line in (SCREEN / "events.jsonl").read_text().splitlines()]
+        observed = next(e["payload"]["output"] for e in events
+                        if e["kind"] == "tool_result" and e["payload"]["tool"] == "solcore")
+
+        def baseline(rs, protocol, folder, case):
+            shutil.copyfile(SCREEN / observed["curve"], folder / "curve.csv")
+            return observed.copy()
+
+        with patch.dict(os.environ, self.app.planner), patch("pvagent.planner.Planner.check_endpoint"), \
+                patch("pvagent.planner.Planner.pick", side_effect=lambda j, options, messages: next(
+                    k for k, v in options.items() if v["tool"] in {"materials", "solcore", "diagnose"})), \
+                patch.object(sys, "argv", ["pvagent", "run", "--run-dir", str(self.folder)]), \
+                patch("pvagent.agent.materials", return_value={"total": 0, "entries": []}), \
+                patch("pvagent.agent.solcore_run", side_effect=baseline) as solve, \
+                patch("pvagent.agent.device_run") as cross, patch("pvagent.archivist.archive") as export, \
+                redirect_stdout(StringIO()):
+            self.assertEqual(cli.main(), 2)
+            self.assertEqual(cli.main(), 2)
+            solve.assert_called_once()
+            cross.assert_not_called()
+            export.assert_not_called()
+        checks = [row for _, _, row in self.j.records("diagnostic")]
+        self.assertEqual({r["check"] for r in checks}, {"solcore.voc_V", "solcore.pce_pct"})
+        self.assertEqual(self.j.latest("investigation")[2]["next_step"], "probe_reference")
+        for check in checks:
+            residual = check["observations"][0]
+            self.assertEqual(residual["recomputed"], residual["observed"])
+            self.assertGreater(abs(residual["delta"]), residual["limit"])
+        self.assertFalse(any(r["restart_baseline"] for r in checks))
+        self.assertEqual(self.j.latest()[2]["status"], "REPRODUCTION_FAILED")
+        self.assertTrue(self.j.latest()[2]["human_review_required"])
+        self.assertFalse(destination(self.folder).exists())
+        self.assertTrue(cli.verify(self.j, load_next_protocol(self.j, P))["verified"])
+
+    def test_independent_composition_project_is_reviewed_and_locked(self):
+        alt = {**self.native, "hill_formula": "CsI3Sn", "composition": "CsSnI3", "citation": "fixture B"}
+        self.native["designs"] = [alt]
+        self.native["series_resistances_ohm_cm2"] = []
+        self.discover()
+        self.assertIn("fixture B", render(self.app,"runs/topic"))
+        with patch("dashboard.subprocess.Popen"):
+            self.app.confirm(self.form)
+        protocol = load_next_protocol(self.j, P)
+        self.assertEqual(protocol["catalog"]["alternative-1"]["hill_formula"],"CsI3Sn")
+        (self.folder / "inputs/alternative-1.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError,"approved device"):
+            load_next_protocol(self.j, P)

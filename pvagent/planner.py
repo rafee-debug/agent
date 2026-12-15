@@ -3,11 +3,23 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 import json
 import os
+import time
 from urllib.parse import urlsplit
+
+import requests
 
 
 IFM_ENDPOINT = "https://api.ifm.ai/v1"
 IFM_ATTEMPTS = 3
+IFM_MODEL = "IFM/K2-Horizon-375B-A23B"
+
+
+def ifm_keys(values):
+    if not isinstance(values, list) or len(values) > 12 or any(
+            not isinstance(k, str) or not k or len(k) > 4096 or not k.isascii()
+            or not k.isprintable() or " " in k for k in values):
+        raise ValueError("Supply up to 12 non-empty IFM credentials")
+    return tuple(dict.fromkeys(values))
 
 
 class InvalidReply(ValueError):
@@ -90,6 +102,14 @@ class Planner:
     endpoint: str
     model: str
     api_key: str = field(repr=False)
+    alternates: tuple = field(default=(), repr=False)
+    cooldowns: dict = field(default_factory=dict, repr=False, compare=False)
+
+    def __post_init__(self):
+        if self.alternates:
+            if (self.endpoint, self.model) != (IFM_ENDPOINT, IFM_MODEL):
+                raise ValueError("Multiple credentials require the approved IFM model and endpoint")
+            ifm_keys([self.api_key, *self.alternates])
 
     @classmethod
     def from_env(cls, config=None):
@@ -100,7 +120,40 @@ class Planner:
         if missing:
             raise ValueError("Missing required planner configuration: " + ", ".join(missing))
         endpoint, model, api_key = values
-        return cls(api_endpoint(endpoint), model, api_key)
+        endpoint = api_endpoint(endpoint)
+        if endpoint == IFM_ENDPOINT and settings.get("IFM_API_KEYS"):
+            extra = json.loads(settings["IFM_API_KEYS"])
+            keys = ifm_keys([api_key, *ifm_keys(extra)])
+            return cls(endpoint, model, keys[0], keys[1:])
+        return cls(endpoint, model, api_key)
+
+    def request(self, journal, body):
+        url = self.endpoint + "/chat/completions"
+        if not self.alternates:
+            return journal.http("POST", url, json=body, headers={"Authorization": "Bearer "+self.api_key},
+                                timeout=180 if self.endpoint == IFM_ENDPOINT else 90)
+        keys = (self.api_key, *self.alternates)
+        for slot, key in enumerate(keys, 1):
+            if time.monotonic() < self.cooldowns.get(slot, 0):
+                continue
+            try:
+                return journal.http("POST", url, json=body, headers={"Authorization": "Bearer "+key},
+                                    timeout=180, credentials=keys)
+            except requests.RequestException as exc:
+                response = exc.response
+                status = response.status_code if response is not None else None
+                if status is None and not isinstance(exc, (requests.Timeout, requests.ConnectionError)):
+                    raise
+                if status is not None and status not in (401, 403, 408, 429) and not 500 <= status <= 599:
+                    raise
+                retry = response.headers.get("Retry-After", "") if response is not None else ""
+                delay = int(retry) if retry.isdigit() else 60
+                if status in (401, 403):
+                    delay = None
+                self.cooldowns[slot] = time.monotonic() + delay if delay is not None else float("inf")
+                journal.log("credential_unavailable", {"slot": slot, "status": status,
+                            "error": type(exc).__name__, "retry_after_seconds": delay})
+        raise InvalidReply("All IFM credentials unavailable. Check credential_unavailable events.")
 
     def pick(self, journal, choices, messages):
         ids = list(choices)
@@ -117,9 +170,7 @@ class Planner:
         for attempt in range(1, attempts + 1):
             if attempt > 1:
                 body = {**body, "messages": ifm_messages(choices, attempt=attempt)}
-            response = journal.http("POST", self.endpoint+"/chat/completions", json=body,
-                                    headers={"Authorization": "Bearer "+self.api_key},
-                                    timeout=180 if ifm else 90)
+            response = self.request(journal, body)
             try:
                 return parse_action(response, ids)
             except InvalidReply as exc:

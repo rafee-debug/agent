@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 from . import agent
 from .critic import result_summary
 from .diagnostics import diagnose
+from .investigation import diagnose_event
 from .planner import IFM_ENDPOINT, InvalidReply
 
 
@@ -21,9 +22,20 @@ class Evidence:
         self.pending = None
         self.verdict = result_summary([], protocol)
         self.cursor = 0
+        self.followup = None
+        self.failures = {}
+        self.retry = None
         self.planner_failure = None
 
     def apply(self, kind, row):
+        if kind in ("tool_error", "critic") and "reviewed_topic" in self.protocol:
+            self.followup = diagnose_event(self.protocol, self.results, self.failures, kind, row)
+        if kind == "investigation":
+            if not self.followup or self.followup != row:
+                raise ValueError("Investigation differs from measured evidence")
+            if row["next_step"] == "retry_once":
+                self.failed.discard(agent.key(self.retry))
+            self.followup = None
         if kind == "lab_start":
             self.failed.clear()
             self.planner_failure = None
@@ -35,13 +47,15 @@ class Evidence:
                 self.pending = row
         elif kind == "tool_error":
             self.failed.add(agent.key(row))
+            self.retry = row
+            self.failures[agent.key(row)] = self.failures.get(agent.key(row), 0) + 1
         elif kind == "critic":
             if row != self.critic_event():
                 raise ValueError("Archived critic decision differs from replay")
             self.verdict = {k: v for k, v in row.items() if k not in ("call", "agent")}
             self.pending = None
         elif kind == "diagnostic":
-            agent.record_diagnostic(self.results, self.diagnostics, row)
+            agent.record_diagnostic(self.results, self.diagnostics, row, self.protocol)
             if row["restart_baseline"]:
                 self.verdict = result_summary([], self.protocol)
 
@@ -64,7 +78,7 @@ class Evidence:
         if self.verdict["accepted_designs"]:
             return "finish", [], "TARGET_MET"
         if agent.reproduction_failure(self.verdict["reproduction"]):
-            options = agent.diagnostic_candidates(self.diagnostics)
+            options = agent.diagnostic_candidates(self.diagnostics, self.protocol, self.results)
             return ("debugging", options, None) if options else ("finish", [], "REPRODUCTION_FAILED")
         options = [a for a in agent.candidates(self.results, self.protocol, self.verdict)
                    if agent.key(a) not in self.failed]
@@ -110,6 +124,9 @@ def run_lab(journal, protocol, planner):
     journal.log("lab_start", {})
 
     def route(_state):
+        evidence.read(journal)
+        if evidence.followup:
+            journal.log("investigation", evidence.followup)
         role, _, status = evidence.read(journal).route()
         return {"role": role, "status": status or "RUNNING"}
 
@@ -200,6 +217,9 @@ def run_lab(journal, protocol, planner):
     limit = max(4000, 10 * len(protocol.get("catalog", {})) + 100)
     state = graph.compile().invoke({"status": "RUNNING"}, {"recursion_limit": limit})
     report = evidence.read(journal).report(state["status"])
+    if "reviewed_topic" in protocol and report["status"] == "TARGET_MET":
+        from .finding import search_result
+        search_result(journal, protocol, report)
     journal.log("run_status", report)
     staged = journal.root / "result.json.tmp"
     staged.write_text(json.dumps(report, indent=2), encoding="utf-8")

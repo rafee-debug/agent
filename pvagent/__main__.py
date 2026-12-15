@@ -14,7 +14,7 @@ from filelock import FileLock
 
 from .agent import SIMULATION_TOOLS, menu, query_options, run, run_tool
 from .diagnostics import CONTROLS, SAMPLES, diagnose
-from .planner import IFM_ENDPOINT, Planner
+from .planner import IFM_ENDPOINT, IFM_MODEL, Planner
 from .journal import SINGLE_REPLAY_REVISIONS, Journal, verify_historical
 from .lab import Evidence
 from .next_protocol import load_next_protocol
@@ -62,8 +62,15 @@ def verify(journal, protocol):
     lab_started = blocked = False
     selected = query = active_call = saved = None
     for n, _, kind, row, *_ in journal.events():
+        if evidence.followup and kind in {"decision", "tool_call", "diagnostic", "run_status", "critic"}:
+            raise ValueError("Missing evidence-based investigation")
         if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
             raise ValueError("Implementation or reference changed since this run")
+        if "reviewed_topic" in protocol:
+            if kind == "campaign" and (row["endpoint"], row["model"]) != (IFM_ENDPOINT, IFM_MODEL):
+                raise ValueError("Unexpected topic planner")
+            if kind == "decision" and row["model"] != IFM_MODEL:
+                raise ValueError("Unexpected decision model")
         if kind == "lab_start":
             lab_started, blocked = True, False
             selected = query = active_call = None
@@ -201,6 +208,8 @@ def main(*, on_event=None):
                 return 0
             if j.latest("topic")[0]:
                 protect_intake(j, args, manifest()["inputs"])
+                if planner and (planner.endpoint, planner.model) != (IFM_ENDPOINT, IFM_MODEL):
+                    parser.error("Reviewed topics require the approved IFM endpoint and model")
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
             if args.command in {"run", "verify"}:
                 protocol = load_next_protocol(j, protocol, getattr(args, "next_protocol", None))
@@ -245,6 +254,8 @@ def main(*, on_event=None):
                                 parser.error("Resume with the original IFM endpoint and model or start a new run.")
                     if j.latest("topic")[0] and j.latest()[1] == "run_status" and j.latest()[2]["status"] != "BLOCKED":
                         report = verify(j, protocol)
+                        from .finding import write_finding
+                        write_finding(j, protocol)
                         if report["status"] == "TARGET_MET":
                             from .archivist import export_topic
                             export_topic(j)
@@ -265,6 +276,9 @@ def main(*, on_event=None):
                         os.environ["SOLCORE_USER_DATA"] = tmp
                         os.environ["MPLCONFIGDIR"] = tmp
                         report = run(j, protocol, planner)
+                    if j.latest("topic")[0]:
+                        from .finding import write_finding
+                        write_finding(j, protocol)
                     if j.latest("topic")[0] and report["status"] == "TARGET_MET":
                         from .archivist import export_topic
                         export_topic(j)

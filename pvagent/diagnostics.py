@@ -284,6 +284,9 @@ CHECKS = {"deck_parameters": _parameters, "units_and_exponents": _units,
 
 def diagnose(check, root, protocol, results):
     """A finding never clears the gate. A corrected projection warrants fresh runs."""
+    if "next_protocol_sha256" in protocol and "catalog" in protocol:
+        from .investigation import native_probe
+        return native_probe(check, protocol, results, root)
     probe = CHECKS[check]
     reference = protocol.get("reference_id")
     case = protocol.get("catalog", {}).get(reference, {})

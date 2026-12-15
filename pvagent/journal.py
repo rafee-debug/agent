@@ -22,6 +22,8 @@ DEVICE_CLI = "161bc1d0eb453e8fd8824c6731da5f9d61bcf94ea1ee4bcd9fd5f80a2b82f3da"
 DEVICE_REVISION = "d41d00c016158608c15271cf3d5d3e642ef884ed"
 WINDOWS_TANDEM_LOCK = "b4427268d7ddc0331dbf4a44620e86df56ccb043cccf7a6e8150a8b6774afdad"
 SINGLE_REPLAY_REVISIONS = {
+    "9a3326764901b54888d24b6df32e52be8c9279a215d478cda4c5c810096e1cf9":
+        "b9c0287fdd835db679b45f27dfaf1e4b2eb63258",
     "dafe2f6455d5d80abcec4fda4282b4903fd188bd16c901ea944c9ebdb1710882":
         "00ac462f3d5032b6f358e5e2e60df275c2d477eb",
     "0ec1c42c576a5285bd9ab8f0e0cd751580ec969164ab51d62d035e48c61d2190":
@@ -95,7 +97,7 @@ class Journal:
     def hashes(self, paths):
         return {p.relative_to(self.root).as_posix(): digest(p) for p in paths if p.is_file()}
 
-    def http(self, method, url, *, params=None, json=None, headers=None, timeout=35):
+    def http(self, method, url, *, params=None, json=None, headers=None, timeout=35, credentials=()):
         # Never archive credentials, even when a provider echoes its request headers.
         token = (headers or {}).get("Authorization", "").removeprefix("Bearer ")
         send = {"method": method, "url": url, "params": params, "body": json}
@@ -106,11 +108,12 @@ class Journal:
                                      timeout=timeout)
             except requests.RequestException as exc:
                 self.log("http_error", {"request": n, "error": type(exc).__name__ if token else str(exc)})
-                if attempt or "export.arxiv.org" in url:
+                if credentials or attempt or "export.arxiv.org" in url:
                     raise
                 time.sleep(1)
                 continue
-            if token and (token.encode() in r.content or token in r.headers.get("Content-Type", "")):
+            protected = credentials or ((token,) if token else ())
+            if any(key.encode() in r.content or key in r.headers.get("Content-Type", "") for key in protected):
                 self.log("http_error", {"request": n, "error": "credential_echo"})
                 raise ValueError("Endpoint returned a credential. Response discarded.")
             folder = self.root / "http"
@@ -119,7 +122,7 @@ class Journal:
             path.write_bytes(r.content)
             self.log("http_response", {"request": n, "status": r.status_code,
                      "content_type": r.headers.get("Content-Type"), "files": self.hashes([path])})
-            if r.status_code in {429, 502, 503, 504} and not attempt:
+            if r.status_code in {429, 502, 503, 504} and not attempt and not credentials:
                 delay = r.headers.get("Retry-After", "2")
                 time.sleep(min(15, int(delay)) if delay.isdigit() else 2)
                 continue

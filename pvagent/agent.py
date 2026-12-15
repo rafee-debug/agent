@@ -94,14 +94,18 @@ def candidates(results, protocol, verdict=None):
     return [a for a in options if key(a) not in done]
 
 
-def diagnostic_candidates(diagnostics):
+def diagnostic_candidates(diagnostics, protocol=None, results=None):
     """Offer each fixed probe at most once per campaign."""
     done = {d["check"] for d in diagnostics}
-    return [call("diagnose", check=name) for name in CHECKS if name not in done]
+    checks = CHECKS
+    if protocol and "next_protocol_sha256" in protocol and "catalog" in protocol:
+        from .investigation import native_checks
+        checks = native_checks(protocol, results)
+    return [call("diagnose", check=name) for name in checks if name not in done]
 
 
-def record_diagnostic(results, diagnostics, observation):
-    if call("diagnose", check=observation["check"]) not in diagnostic_candidates(diagnostics):
+def record_diagnostic(results, diagnostics, observation, protocol=None):
+    if call("diagnose", check=observation["check"]) not in diagnostic_candidates(diagnostics, protocol, results):
         raise ValueError("Unexpected or repeated diagnostic")
     diagnostics.append(observation)
     if observation["restart_baseline"]:
@@ -252,6 +256,8 @@ def run_tool(journal, action, protocol, *, query=None):
             raise ValueError(f"Unknown tool: {tool}")
     except Exception as exc:
         journal.log("tool_error", {"call": index, **action, "error": str(exc),
+                                  "error_type": type(exc).__name__,
+                                  "http_status": getattr(getattr(exc, "response", None), "status_code", None),
                                   "files": journal.hashes(folder.iterdir())})
         raise
     row = {**action, "call": index, "output": output, "files": journal.hashes(folder.iterdir())}
