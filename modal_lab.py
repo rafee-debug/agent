@@ -31,7 +31,7 @@ def dashboard():
     serve(8080, registry, os.environ["HELIOLOOP_PASSWORD"])
 
 
-@app.function(image=image, cpu=(2, 2), memory=(8192, 8192), volumes={"/data": storage},
+@app.function(image=image, cpu=(1, 1), memory=(8192, 8192), volumes={"/data": storage},
               schedule=modal.Cron("0 0 * * *"), timeout=9*3600+300, max_containers=1,
               secrets=[worker_secret], single_use_containers=True)
 def research_day():

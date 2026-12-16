@@ -1,6 +1,8 @@
 # Standing HelioLoop lab
 
-The `helioloop` Modal app schedules one CPU worker at **00:00 UTC daily**. It reserves and caps both CPUs and 8,192 MiB of memory, uses no GPU and runs for approximately nine hours. The additional five minutes of function timeout allow for shutdown and storage. The worker is billable even when waiting for a protocol. The separate on-demand HTTPS ingress also consumes compute on requests. Schedule and pricing are independent of research acceptance.
+The `helioloop` Modal app schedules one CPU worker at **00:00 UTC daily**. It reserves and caps resources at one physical CPU core (equivalent to two vCPUs) and 8,192 MiB of memory, uses no GPU and runs for approximately nine hours. The additional five minutes of function timeout allow for shutdown and storage. The worker is billable even when waiting for a protocol. The separate on-demand HTTPS ingress also consumes compute on requests.
+
+For a credits-only deployment, verify that the Modal workspace's **Spend limit** is set to **$0** under **Usage & Billing**. The limit applies to the entire workspace. The nine-hour schedule is a maximum window. Work can stop sooner if the workspace runs out of applicable credits. Volume storage charges can still accrue.
 
 ## Deploy
 
