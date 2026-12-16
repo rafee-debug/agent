@@ -102,7 +102,7 @@ class Evidence:
         elif status == "SEARCH_EXHAUSTED":
             message = "The admissible search finished without a design meeting the locked target."
         return {"status": status, "message": message, "scope": self.protocol["scope"], **self.verdict,
-                "diagnostics": self.diagnostics, "human_review_required": status == "REPRODUCTION_FAILED",
+                "diagnostics": self.diagnostics, "human_review_required": status == "REPRODUCTION_FAILED" and not bool(self.protocol.get("mission")),
                 "measurements": [
                     {"engine": r["tool"], **r["args"], **r["output"]["metrics"], "curve": r["output"]["curve"]}
                     for r in self.results if r["tool"] in agent.ENGINES]}
@@ -119,7 +119,7 @@ def run_lab(journal, protocol, planner):
         from .studies import load_study
         journal.verify()
         if load_next_protocol(journal, load_study(journal)) != protocol:
-            raise ValueError("Campaign differs from the human-confirmed protocol")
+            raise ValueError("Campaign differs from the recorded protocol")
     evidence = Evidence(protocol)
     journal.log("lab_start", {})
 
@@ -139,6 +139,8 @@ def run_lab(journal, protocol, planner):
         journal.log("planner_error", {"agent": role, "error_type": type(exc).__name__, **details})
 
     def select(role, options):
+        if protocol.get("mission"):
+            return agent.record_decision(journal, role, agent.menu(options), "A1", planner.model)
         device_missed = evidence.verdict["reproduction"]["helioloop_device"]["status"] == "missed"
         recovery = evidence.diagnostics and not evidence.verdict["reference_validated"]
         fixed = (role == "debugging" and not device_missed) or (role != "debugging" and recovery)

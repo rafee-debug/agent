@@ -133,9 +133,13 @@ Each `journal.sqlite3` contains an `events` table ordered by `n`. The literature
 **For a master's defense.** Use the archived run to demonstrate evidence retrieval, gate enforcement, and independent numerical replay. For a research comparison, preregister whole held-out devices, an error metric for each observable, and a fixed evaluation budget. Compare the agent's search decisions against a parameter sweep or physics-based search under that same budget. Report failed reproductions, engine disagreements and infeasible targets alongside successes. The present run establishes one working screening calculation and one ideal tandem reference. It supplies no estimate of predictive accuracy across a device population or of the benefit of the LLM over a simpler optimizer.
 
 
-## Review an open question
+## Run a research mission from chat
 
-Start `python dashboard.py` from the checkout with the locked environment. Enter a research question and select **Find references**. The equivalent discovery-only command is `python -m pvagent discover --run-dir runs/question-1 --topic "How does series resistance affect the Saygili cell?"`. Discovery sends the question to public search services. Keep private information out of the query.
+Send a question and an absolute PCE target in **Chat Space**. Use the optional target field for an unambiguous numeric goal. The agent records its evidence checks, locks an eligible protocol, runs both solvers, and verifies the returned curves and artifacts. A DOI in the request pins the reference. The research thread reports evidence gaps and exhausted searches explicitly. The current automatic solver path covers one-sun single-junction PCE.
+
+## Review an open question manually
+
+Start `python dashboard.py` from the checkout with the locked environment. The legacy discovery-only workflow remains available through the CLI: `python -m pvagent discover --run-dir runs/question-1 --topic "How does series resistance affect the Saygili cell?"`. Discovery sends the question to public search services. Keep private information out of the query.
 
 The literature role records the search requests, responses, failures and extracted values in a fresh journal. Discovery creates no campaign lock and executes neither simulator. Review the DOI, reported values, device inputs, resistance range and conditions. A missing or ambiguous device stays at `NEEDS_EVIDENCE`. A reviewer can attach a cited native project, bias convention, two-diode parameters, measured metrics and resistance variants to a retrieved DOI. This creates a new proposal and invalidates the old approval form.
 

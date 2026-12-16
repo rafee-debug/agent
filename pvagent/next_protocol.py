@@ -31,7 +31,10 @@ def load_next_protocol(journal, protocol, path=None):
     archive = journal.root / "inputs" / "next-protocol.json"
     events = list(journal.events())
     locks = [row for _, _, kind, row, *_ in events if kind == "next_protocol_lock"]
-    if any(k == "topic" for _, _, k, *_ in events) and not journal.latest("human_confirmation")[0]:
+    topic = journal.latest("topic")[2]
+    if topic and not (journal.latest("human_confirmation")[0] or journal.latest("agent_review")[0]):
+        if topic.get("mission"):
+            raise ValueError("The mission must pass automatic review before its protocol can be locked")
         raise ValueError("A topic must be human-confirmed before a protocol can be locked")
     if not path and not locks:
         if archive.exists():

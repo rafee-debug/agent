@@ -215,16 +215,7 @@ class TestLab(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "approved data"):
             load_next_protocol(self.j, P)
 
-    def test_dashboard_review_to_automatic_archive_and_offline_replay(self):
-        # Source metadata here is a synthetic fixture. Both solver outputs come from
-        # recorded test curves, so this exercises orchestration without new research.
-        self.discover(native=False)
-        with patch("dashboard.subprocess.Popen"):
-            self.app.review({**self.form, **self.native["two_diode_SI"],
-                             "project": json.dumps(self.native["project"]), "composition": "CsPbI3",
-                             "hill_formula": "CsI3Pb", "polarity": "-1", "variants": "1.56",
-                             "citation": "Fixture, table 2", "spectrum": "AM1.5G"}, adding=True)
-            self.app.confirm({**self.form, "ticket": self.j.verify()})
+    def recorded_solvers(self):
         events = [json.loads(line) for line in (SCREEN / "events.jsonl").read_text("utf-8").splitlines()]
         outputs = {(b["tool"], b["args"]["rs"]): b["output"] for e in events
                    if e["kind"] == "tool_result" and "rs" in (b := e["payload"])["args"]}
@@ -237,6 +228,20 @@ class TestLab(unittest.TestCase):
                         shutil.copyfile(path, folder / path.name)
                 return out
             return replay
+
+        return solver
+
+    def test_dashboard_review_to_automatic_archive_and_offline_replay(self):
+        # Source metadata here is a synthetic fixture. Both solver outputs come from
+        # recorded test curves, so this exercises orchestration without new research.
+        self.discover(native=False)
+        with patch("dashboard.subprocess.Popen"):
+            self.app.review({**self.form, **self.native["two_diode_SI"],
+                             "project": json.dumps(self.native["project"]), "composition": "CsPbI3",
+                             "hill_formula": "CsI3Pb", "polarity": "-1", "variants": "1.56",
+                             "citation": "Fixture, table 2", "spectrum": "AM1.5G"}, adding=True)
+            self.app.confirm({**self.form, "ticket": self.j.verify()})
+        solver = self.recorded_solvers()
 
         def choose(journal, choices, messages):
             return next(k for k, v in choices.items() if v["tool"] in {"materials", "solcore", "helioloop_device"})
@@ -274,6 +279,64 @@ class TestLab(unittest.TestCase):
         self.assertEqual(requests.get(link, timeout=5).content, destination(self.folder).read_bytes())
         destination(self.folder).write_bytes(b"bad zip")
         self.assertEqual(requests.get(link, timeout=5).status_code, 404)
+
+    def test_chat_mission_automatically_qualifies_simulates_and_exports(self):
+        topic = f"Can CsPbI3 from DOI {DOI} reach 10.02% PCE?"
+        url = self.dashboard()
+        with patch("dashboard.subprocess.Popen") as worker:
+            response = requests.post(url + "?view=chat", data={
+                "action": "chat", "view": "chat", "token": self.app.token, "topic": topic,
+            }, timeout=5, allow_redirects=False)
+        self.assertEqual(response.status_code, 303)
+        self.assertIn("view=chat", response.headers["Location"])
+        args = worker.call_args.args[0]
+        self.assertIn("mission", args)
+        self.assertIn("--target-pce=10.02", args)
+        self.app.process = None
+        self.folder = self.app.run
+        solver = self.recorded_solvers()
+        literature = {"provider": "semantic_scholar", "papers": [self.paper]}
+        dataset = {"provider": "zenodo", "devices": [{"record": self.native, "source": "fixture dataset"}]}
+        argv = ["pvagent", "mission", "--run-dir", str(self.folder), "--topic", topic, "--target-pce", "10.02"]
+        with patch.object(sys, "argv", argv), patch("requests.request", side_effect=OSError("offline")), \
+                patch("pvagent.agent.literature", return_value=literature), \
+                patch("pvagent.discovery.datasets", return_value=dataset), \
+                patch("pvagent.agent.materials", return_value={"total": 0, "entries": []}), \
+                patch("pvagent.agent.solcore_run", side_effect=solver("solcore")), \
+                patch("pvagent.agent.device_run", side_effect=solver("helioloop_device")), \
+                redirect_stdout(StringIO()):
+            self.assertEqual(cli.main(), 0)
+            self.assertEqual(cli.main(), 0)
+        journal = Journal(self.folder)
+        self.addCleanup(journal.db.close)
+        self.assertFalse(journal.latest("human_confirmation")[0])
+        self.assertTrue(journal.latest("agent_review")[0])
+        self.assertEqual(journal.latest("run_status")[2]["status"], "TARGET_MET")
+        self.assertTrue(destination(self.folder).is_file())
+        self.assertEqual(load_next_protocol(journal, P)["target"]["value"], 10.02)
+        path = self.folder.relative_to(self.tmp).as_posix()
+        chat = requests.get(url + "?view=chat&run=" + path, timeout=5)
+        self.assertIn("Live research progress", chat.text)
+        self.assertIn("Verified simulated target met", chat.text)
+        feed = requests.get(url + "mission-feed?run=" + path, timeout=5).json()
+        self.assertEqual(feed["status"], "Target Met")
+        self.assertTrue(feed["archive"])
+
+    def test_autonomous_mission_does_not_substitute_an_unrelated_pinned_device(self):
+        topic = "Test CsPbI3 from DOI 10.1234/other with target 10.02% PCE."
+        literature = {"provider": "semantic_scholar", "papers": [self.paper]}
+        dataset = {"provider": "zenodo", "devices": [{"record": self.native, "source": "fixture dataset"}]}
+        argv = ["pvagent", "mission", "--run-dir", str(self.folder), "--topic", topic, "--target-pce", "10.02"]
+        with patch.object(sys, "argv", argv), patch("requests.request", side_effect=OSError("offline")), \
+                patch("pvagent.agent.literature", return_value=literature), \
+                patch("pvagent.discovery.datasets", return_value=dataset) as datasets, \
+                patch("pvagent.agent.materials", return_value={"total": 0, "entries": []}), \
+                patch("pvagent.agent.solcore_run") as solve, redirect_stdout(StringIO()):
+            self.assertEqual(cli.main(), 2)
+            solve.assert_not_called()
+            self.assertGreaterEqual(datasets.call_count, 2)
+        self.assertEqual(self.j.latest("mission_status")[2]["status"], "EVIDENCE_GAP")
+        self.assertFalse(self.j.latest("next_protocol_lock")[0])
 
     def test_native_misses_only_probe_measured_failures_and_never_archive(self):
         self.native["published"] = {**P["published"], "voc_V": 0.72,

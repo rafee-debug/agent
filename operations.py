@@ -139,6 +139,15 @@ def resume(app):
     folder = app.root / "runs" / name
     app.run = folder
     last, verdict = recorded_run(folder)
+    if job["command"] == "mission":
+        if last and last["kind"] == "mission_status":
+            return
+        if last and last["kind"] == "run_status" and verdict.get("status") != "BLOCKED":
+            if (folder / "finding.md").exists() and (verdict.get("status") != "TARGET_MET" or
+                                                     (folder / "archive.json").exists()):
+                return
+        app.start(folder, "mission", *job["extra"])
+        return
     if last and last["kind"] == "protocol_proposal":
         return
     if job["command"] == "discover":

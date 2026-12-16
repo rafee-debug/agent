@@ -67,10 +67,15 @@ def verify(journal, protocol):
         if kind == "manifest" and row["inputs"] != manifest()["inputs"]:
             raise ValueError("Implementation or reference changed since this run")
         if "reviewed_topic" in protocol:
-            if kind == "campaign" and (row["endpoint"], row["model"]) != (IFM_ENDPOINT, IFM_MODEL):
+            expected = (IFM_ENDPOINT, IFM_MODEL)
+            if protocol.get("mission"):
+                from .mission import ENDPOINT, POLICY
+                expected = (ENDPOINT, POLICY)
+            if kind == "campaign" and (row["endpoint"], row["model"]) != expected:
                 raise ValueError("Unexpected topic planner")
-            if kind == "decision" and row["model"] != IFM_MODEL:
-                raise ValueError("Unexpected decision model")
+            if kind == "decision" and (row["model"] != expected[1] or (
+                    protocol.get("mission") and row["selected"] != "A1")):
+                raise ValueError("Unexpected decision model or policy")
         if kind == "lab_start":
             lab_started, blocked = True, False
             selected = query = active_call = None
@@ -147,11 +152,13 @@ def verify(journal, protocol):
 def main(*, on_event=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("run", "verify", "archive", "lookup", "reference-tandem", "discover"):
+    for name in ("run", "verify", "archive", "lookup", "reference-tandem", "discover", "mission"):
         p = sub.add_parser(name)
         p.add_argument("--run-dir", required=True, type=Path)
-        if name == "discover":
+        if name in {"discover", "mission"}:
             p.add_argument("--topic", required=True)
+        if name == "mission":
+            p.add_argument("--target-pce", required=True, type=float)
         if name == "archive":
             p.add_argument("--output", type=Path, help="New ZIP path (default: <run-dir>.zip)")
         if name == "run":
@@ -163,7 +170,11 @@ def main(*, on_event=None):
             p.add_argument("query")
     args = parser.parse_args()
     try:
-        planner = Planner.from_env() if args.command == "run" else None
+        if args.command == "mission":
+            from .mission import EvidencePlanner
+            planner = EvidencePlanner()
+        else:
+            planner = Planner.from_env() if args.command == "run" else None
     except ValueError as exc:
         parser.error(str(exc))
     check_inputs()
@@ -206,12 +217,19 @@ def main(*, on_event=None):
                 report = submit(j, args.topic, manifest()["inputs"])
                 print(json.dumps(report, indent=2))
                 return 0
+            if args.command == "mission":
+                from .mission import prepare
+                if prepare(j, args.topic, args.target_pce, manifest()["inputs"]) is None:
+                    print(json.dumps(j.latest("mission_status")[2], indent=2))
+                    return 2
             if j.latest("topic")[0]:
                 protect_intake(j, args, manifest()["inputs"])
-                if planner and (planner.endpoint, planner.model) != (IFM_ENDPOINT, IFM_MODEL):
+                if args.command == "run" and j.latest("topic")[2].get("mission"):
+                    parser.error("Resume autonomous research with the mission command")
+                if args.command == "run" and (planner.endpoint, planner.model) != (IFM_ENDPOINT, IFM_MODEL):
                     parser.error("Reviewed topics require the approved IFM endpoint and model")
             protocol = load_study(j, getattr(args, "study", None), getattr(args, "study_sha256", None))
-            if args.command in {"run", "verify"}:
+            if args.command in {"run", "verify", "mission"}:
                 protocol = load_next_protocol(j, protocol, getattr(args, "next_protocol", None))
             if args.command == "verify":
                 report = verify(j, protocol)
@@ -253,6 +271,8 @@ def main(*, on_event=None):
                             if (previous["endpoint"], previous["model"]) != (planner.endpoint, planner.model):
                                 parser.error("Resume with the original IFM endpoint and model or start a new run.")
                     if j.latest("topic")[0] and j.latest()[1] == "run_status" and j.latest()[2]["status"] != "BLOCKED":
+                        if args.command == "mission" and not (j.root / "result.json").is_file():
+                            (j.root / "result.json").write_text(json.dumps(j.latest()[2]), encoding="utf-8")
                         report = verify(j, protocol)
                         from .finding import write_finding
                         write_finding(j, protocol)
@@ -283,7 +303,7 @@ def main(*, on_event=None):
                         from .archivist import export_topic
                         export_topic(j)
             print(json.dumps(report, indent=2))
-            return 0 if args.command != "run" or report["status"] == "TARGET_MET" else 2
+            return 0 if args.command not in {"run", "mission"} or report["status"] == "TARGET_MET" else 2
         finally:
             j.db.close()
 

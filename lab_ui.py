@@ -99,7 +99,10 @@ td:first-child,td:last-child {overflow-wrap:anywhere}
 .bubble {border:1px solid var(--line);padding:12px 15px;border-radius:11px;max-width:min(680px,94%);background:#f5f8f5}
 .bubble.operator {justify-self:end;background:#eaf3d9}
 .bubble p {white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 0}
-.composer {margin-top:14px}
+.composer,.mission-thread {margin-top:14px}
+.mission-thread {border-top:1px solid var(--line);padding-top:12px}
+.mission-thread .operator {margin:8px 0 8px auto}
+[hidden] {display:none!important}
 .phase-list {list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .phase-list li {display:flex;justify-content:space-between;align-items:center;gap:10px;
   border-bottom:1px solid var(--line);padding:8px 0}
@@ -146,7 +149,7 @@ def compute_cards(health):
     ) + "</div>"
 
 
-def layout(view, body, health, *, run=None, subtitle="", notice="", refresh=False):
+def layout(view, body, health, *, run=None, subtitle="", notice="", refresh=False, live_feed=False):
     view = view if view in VIEWS else "overview"
     nav = "".join(
         f'<a href="{escape(view_url(key, run))}"'
@@ -161,10 +164,11 @@ def layout(view, body, health, *, run=None, subtitle="", notice="", refresh=Fals
         "stale": "Worker heartbeat delayed",
     }.get(state, "Worker status unavailable")
     refresher = '<meta http-equiv="refresh" content="10">' if refresh else ""
+    script = '<script src="/lab-live.js" defer></script>' if live_feed else ""
     desc = f'<p class="subtitle">{escape(subtitle)}</p>' if subtitle else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{VIEWS[view]} · HelioLoop</title>{refresher}<style>{STYLE}</style></head>
+<title>{VIEWS[view]} · HelioLoop</title>{refresher}<style>{STYLE}</style>{script}</head>
 <body><a class="skip" href="#main">Skip to content</a><div class="layout">
 <aside class="sidebar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>HelioLoop</a>
 <nav aria-label="Lab workspace">{nav}</nav><span class="sidebar-foot">Photovoltaics research lab</span></aside>

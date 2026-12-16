@@ -35,7 +35,7 @@ class Gateway(BaseHTTPRequestHandler):
         if self.command == "POST" and self.headers.get("Origin") != "https://" + self.headers["Host"]:
             return self.respond(403)
         url = urlsplit(self.path)
-        if url.path not in ("/", "/paper", "/status", "/archive", "/finding"):
+        if url.path not in ("/", "/paper", "/status", "/archive", "/finding", "/mission-feed", "/lab-live.js"):
             return self.respond(404)
         try:
             size = int(self.headers.get("Content-Length", 0))

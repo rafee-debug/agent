@@ -95,17 +95,42 @@ def policy(events):
     if topics:
         (topic,) = topics
         proposal_n, proposal = [(n, r) for n, k, r in events if k == "protocol_proposal"][-1]
-        (approval_n, approval), = [(n, r) for n, k, r in events if k == "human_confirmation"]
+        (approval_n, review_kind, approval), = [
+            (n, k, r) for n, k, r in events if k in {"human_confirmation", "agent_review"}
+        ]
         (lock_n,) = [n for n, k, _ in events if k == "next_protocol_lock"]
         db_lines = (RUN / "events.jsonl").read_text("utf-8").splitlines()
         require(approval["approved"] is True and lock_n == approval_n + 1 == proposal_n + 2
                 and approval["proposal_sha256"] == json.loads(db_lines[proposal_n-1])["sha"]
                 and proposal["topic"] == topic["question"]
                 and all(n > lock_n for n, k, _ in events if k in {"campaign", "manifest", "critic", "tool_call"})
-                and approval["draft"] == read(RUN / "inputs/next-protocol.json"), "Human confirmation")
+                and approval["draft"] == read(RUN / "inputs/next-protocol.json"), "Recorded protocol review")
         require(type(approval["choice"]) is int and 0 <= approval["choice"] < len(proposal["candidates"]),
                 "Invalid reviewed choice")
         choice = proposal["candidates"][approval["choice"]]
+        goal = topic.get("mission")
+        if goal:
+            require(review_kind == "agent_review" and goal["policy"] == "helioloop-evidence-v1"
+                    and goal["target_pct"] == target, "Autonomous mission target and policy")
+            observed = set()
+            for _, kind, row in events[:proposal_n-1]:
+                if kind != "discovery_result":
+                    continue
+                for paper in row["output"].get("papers", []):
+                    ids = paper.get("externalIds") if isinstance(paper, dict) else None
+                    if isinstance(ids, dict) and isinstance(ids.get("DOI"), str):
+                        observed.add(ids["DOI"].casefold())
+            eligible = next((i for i, item in enumerate(proposal["candidates"])
+                             if item["runnable"] and item["doi"].casefold() in observed
+                             and (goal["reference_doi"] is None or item["doi"].casefold() == goal["reference_doi"])
+                             and target > item["published"]["pce_pct"]), None)
+            require(eligible == approval["choice"], "Automatic reference selection")
+            require(all((r["endpoint"], r["model"]) == ("local:evidence-policy", goal["policy"])
+                        for _, kind, r in events if kind == "campaign"), "Autonomous campaign policy")
+            require(all(r["model"] == goal["policy"] and r["selected"] == "A1"
+                        for _, kind, r in events if kind == "decision"), "Autonomous action policy")
+        else:
+            require(review_kind == "human_confirmation", "Operator protocol approval")
         require(choice["source_event"] == approval["source_event"] and target > choice["published"]["pce_pct"],
                 "Invalid reviewed source or target")
         original = read(lock)

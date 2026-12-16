@@ -32,9 +32,10 @@ def finding(events, protocol):
     n, _, kind, result, _, head = events[-1]
     if kind != "run_status":
         raise ValueError("No final verdict")
-    approval = next(i for i, _, k, *_ in events if k == "human_confirmation")
+    approval = next(i for i, _, k, *_ in events if k in {"human_confirmation", "agent_review"})
+    review_type = "automatic review" if protocol.get("mission") else "approval"
     lines = ["# HelioLoop", "", "Submitted question — " + protocol["reviewed_topic"], "",
-             f"Reviewed reference {protocol['source_doi']} (approval #{approval}).",
+             f"Reviewed reference {protocol['source_doi']} ({review_type} #{approval}).",
              f"Locked target {protocol['target']['value']}% PCE at 300 K, one sun AM1.5G.",
              f"Absolute tolerances {json.dumps(protocol['absolute_tolerances'], sort_keys=True)}.",
              f"Campaign status {result['status']} (event #{n})."]
@@ -84,7 +85,8 @@ def finding(events, protocol):
         if not (matched_reference and materials and compared):
             lines.append("NOT YET — insufficient verified reference, materials or comparable literature coverage.")
         elif possible:
-            lines.append("Possible PCE matches require review — " + ", ".join(possible) + ".")
+            label = "Possible prior PCE matches" if protocol.get("mission") else "Possible PCE matches require review"
+            lines.append(label + " — " + ", ".join(possible) + ".")
         else:
             lines.append(f"No PCE within the locked tolerance was found among {compared} unambiguous labelled "
                          "PCE observations in the dated comparison searches above.")

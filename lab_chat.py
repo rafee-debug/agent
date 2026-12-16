@@ -14,7 +14,7 @@ CHAT_PROMPT = (
     "the supplied run summary, and explain photovoltaic methods. Distinguish measured data from "
     "simulated results and hypotheses. Cite only references supplied in this conversation and "
     "acknowledge missing evidence. You have no tools and cannot start, approve, or claim a research "
-    "run. Direct the operator to Find references to start literature discovery. Reply in the "
+    "run. Direct the operator to submit a question with a target PCE to start research. Reply in the "
     "operator's language unless asked otherwise."
 )
 

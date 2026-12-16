@@ -18,8 +18,10 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from filelock import FileLock
 
 import lab_chat
+import mission_chat
 from lab_ui import VIEWS, compute_cards, layout, number, view_url
 
+from pvagent.mission import parse_target, request as mission_request
 from pvagent.next_protocol import ACTIVE, METRICS, read_draft
 from pvagent.planner import IFM_ENDPOINT, IFM_MODEL, Planner, api_endpoint, ifm_keys
 from operations import Meter, Vault, activity
@@ -164,6 +166,7 @@ class Dashboard:
         self.start(folder, "run", "--next-protocol", str(snapshot))
 
     def start(self, folder, command, *extra):
+        self.operational["command"] = command
         env = {k: v for k, v in os.environ.items() if not k.startswith(("MODAL_", "HELIOLOOP_", "IFM_", "LLM_"))}
         if command == "run":
             env.update(self.planner)
@@ -195,6 +198,31 @@ class Dashboard:
         if not folder or folder.parent != self.root / "runs" or folder.is_symlink():
             raise ValueError("Select a local run.")
         return folder
+
+    def launch_mission(self, question, target):
+        if self.process and self.process.poll() is None:
+            raise ValueError("A research run is already active. Follow its progress in Chat Space.")
+        question = " ".join(question.split())
+        if not 3 <= len(question) <= lab_chat.MAX_MESSAGE:
+            raise ValueError(f"Enter a research question of 3 to {lab_chat.MAX_MESSAGE} characters.")
+        if target is None:
+            raise ValueError("Enter an absolute PCE target, for example 22.8%.")
+        if self.mask(question) != question:
+            raise ValueError("Enter API keys in Settings rather than in a research question.")
+        mission_request(question, target)
+        name = "topic-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        folder = self.root / "runs" / name
+        folder.mkdir(parents=True)
+        self.start(folder, "mission", "--topic=" + question, "--target-pce=" + str(target))
+
+    def feed(self, folder):
+        active = folder == self.run and self.process is not None and self.process.poll() is None
+        data = mission_chat.thread(folder, active)
+        if data:
+            data["question"] = self.mask(data["question"])
+            for message in data["messages"]:
+                message["text"] = self.mask(message["text"])
+        return data
 
     def review(self, form, *, adding=False):
         from pvagent.__main__ import manifest
@@ -403,7 +431,7 @@ def agent_trace(app, folder):
         return ""
     kinds = (
         "discovery_call", "discovery_result", "discovery_error", "protocol_proposal",
-        "human_confirmation", "next_protocol_lock", "decision", "tool_call", "tool_result",
+        "human_confirmation", "agent_review", "next_protocol_lock", "decision", "tool_call", "tool_result",
         "tool_error", "investigation", "diagnostic", "critic", "run_status",
     )
     placeholders = ",".join("?" for _ in kinds)
@@ -428,11 +456,13 @@ def agent_trace(app, folder):
             '<th>Outcome</th><th>UTC</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table></div>')
 
 
-def phases(counts, status):
+def phases(counts, status, is_mission=False):
     rows = [
         ("Literature discovery", "Recorded" if counts.get("discovery_result") else
          "Requested" if counts.get("topic") else "Pending"),
-        ("Human protocol review", "Approved" if counts.get("human_confirmation") else
+        ("Evidence validation" if is_mission else "Protocol review",
+         "Validated" if counts.get("agent_review") else "Approved" if counts.get("human_confirmation") else
+         "Evaluated" if is_mission and counts.get("protocol_proposal") else
          "Review needed" if counts.get("protocol_proposal") else "Pending"),
         ("Simulation", "Recorded" if counts.get("tool_result") else
          "In progress" if counts.get("tool_call") else "Pending"),
@@ -446,7 +476,11 @@ def phases(counts, status):
     return f'<section><h2>Research workflow</h2><ol class="phase-list">{lines}</ol></section>'
 
 
-def protocol_status(counts):
+def protocol_status(counts, is_mission=False):
+    if counts.get("agent_review"):
+        return '<p>The agent checked the selected inputs, provenance and target. The locked protocol is recorded in the journal.</p>'
+    if is_mission:
+        return '<p>The agent evaluates retrieved data against the mission and logs its decision in Chat Space.</p>'
     if counts.get("human_confirmation"):
         return '<p>Operator approval is recorded in this experiment’s journal.</p>'
     if counts.get("protocol_proposal"):
@@ -482,7 +516,7 @@ def reference_card(protocol):
             f'<p><a href="{escape(url)}">{escape(doi)}</a></p><dl>{values}</dl></section>')
 
 
-def chat_space(app, run_name, draft_message):
+def chat_space(app, folder, run_name, draft_message, mission_active=False):
     bubbles = []
     turns = lab_chat.history(app.conversation)
     for index, turn in enumerate(turns):
@@ -494,19 +528,39 @@ def chat_space(app, run_name, draft_message):
     chat_ready = all(app.planner.get(key) for key in PLANNER_KEYS)
     communication = ("Chat sends your message and a small run summary to the configured model."
                      if chat_ready else 'To enable model replies, configure a key in <a href="/?view=settings">Settings</a>.')
-    transcript = "".join(bubbles) or '<p class="muted">No messages yet.</p>'
+    data = app.feed(folder) if folder else None
+    transcript = "".join(bubbles) or '<p class="muted">No discussion messages yet.</p>'
+    mission = ""
+    if data or mission_active:
+        data = data or {"question": "", "status": "Starting", "target_pct": None, "messages": [],
+                        "finding": False, "archive": False}
+        target = number(data["target_pct"], "% PCE", 3)
+        events = "".join(f'<article class="bubble"><strong>{escape(event["speaker"])} · #{event["event"]}</strong>'
+                         f'<p>{escape(event["text"])}</p></article>' for event in data["messages"])
+        links = urlencode({"run": run_name})
+        mission = f"""<div class="mission-thread" data-mission-feed="{escape(run_name)}">
+<div class="section-head"><h3>Research mission</h3><span class="tag" data-mission-status>{escape(data["status"])}</span></div>
+<p class="bubble operator"><strong>You</strong><br><span data-mission-question>{escape(data["question"])}</span>
+<span class="tag" data-mission-target>{target}</span></p>
+<div class="transcript" role="log" aria-label="Live research progress" data-mission-messages>{events}</div>
+<div class="actions"><a data-mission-finding href="/finding?{links}"{"" if data["finding"] else " hidden"}>Read finding</a>
+<a data-mission-archive href="/archive?{links}"{"" if data["archive"] else " hidden"}>Download verified evidence</a></div></div>"""
     return f"""<section><h2>Lab conversation</h2>
 <div class="transcript" role="log" aria-label="Lab conversation">{transcript}</div>
+{mission}
 <form method="post" class="composer">
 <input type="hidden" name="token" value="{app.token}">
 <input type="hidden" name="view" value="chat">
 <input type="hidden" name="run" value="{escape(run_name or '')}">
 <label for="lab-question">Research question or chat message</label>
 <textarea id="lab-question" name="topic" required minlength="3" maxlength="{lab_chat.MAX_MESSAGE}"
-placeholder="What evidence do we need to test this hypothesis?">{escape(app.mask(draft_message))}</textarea>
-<div class="actions"><button class="primary" name="action" value="chat"{"" if chat_ready else " disabled"}>Send message</button>
-<button name="action" value="discover">Find references</button></div>
-<small>{communication} Find references accepts questions up to 500 characters and starts a tracked research run.</small>
+placeholder="Can this device reach 22.8% PCE?">{escape(app.mask(draft_message))}</textarea>
+<label for="mission-target">Target PCE (%)</label>
+<input id="mission-target" name="target_pce" type="number" step="any" min="0.0001" max="99.9999"
+placeholder="Optional if the message specifies a percentage target">
+<div class="actions"><button class="primary" name="action" value="chat">Send</button>
+<button name="action" value="mission">Start research</button></div>
+<small>A question with a PCE target starts autonomous single-junction research. {communication}</small>
 </form></section>"""
 
 
@@ -524,8 +578,10 @@ def render(app, selected, message="", error=False, view="overview", draft_messag
     active = folder and folder == app.run and app.process is not None and process_code is None
     status = ("RUNNING" if active and (not last or last["kind"] != "run_status")
               else verdict.get("status") or "NO RECORDED VERDICT")
-    if last and last["kind"] == "protocol_proposal":
+    if last and last["kind"] in {"protocol_proposal", "mission_status"}:
         status = last["payload"]["status"]
+    is_mission = bool(folder and app.feed(folder))
+    pending_mission = bool(active and app.operational.get("command") == "mission")
     diagnosis = verdict.get("message")
     tandem_checks = verdict.get("reproduction", {}).get("checks", {})
     recorded_misses = {metric: check for metric, check in tandem_checks.items() if check.get("passed") is False}
@@ -533,7 +589,7 @@ def render(app, selected, message="", error=False, view="overview", draft_messag
     if locked:
         foot = f'<p class="source">Run reference DOI {escape(locked["source_doi"])} · '
         foot += f'Target {escape(str(locked["target_pct"]))}%</p>'
-    if folder and locked and folder.name.startswith("topic-") and not active and status != "TARGET_MET":
+    if folder and locked and folder.name.startswith("topic-") and not is_mission and not active and status != "TARGET_MET":
         foot += (f'<form method="post"><input type="hidden" name="token" value="{app.token}">'
                  f'<input type="hidden" name="run" value="{escape(folder.relative_to(app.root).as_posix())}">'
                  '<button name="action" value="resume">Resume or verify reviewed run</button></form>')
@@ -582,7 +638,7 @@ def render(app, selected, message="", error=False, view="overview", draft_messag
     if recorded_misses:
         diagnosis_html += '<details><summary>Recorded baseline misses</summary><pre>'
         diagnosis_html += escape(json.dumps(recorded_misses, indent=2)) + '</pre></details>'
-    review = review_panel(app, folder, last)
+    review = "" if is_mission else review_panel(app, folder, last)
     remove = "".join(f'<button name="remove" value="{i}" formnovalidate>Remove key {i}</button>'
                      for i in range(1, len(app.keys)+1))
     persistence = "Encrypted storage" if app.vault.cipher else "Session only"
@@ -614,14 +670,16 @@ value="{draft['target_pct']}" required></label>
     else:
         actions += f'<a class="button" href="{escape(view_url("agents", run_name))}">Open Agent Space</a>'
     if view == "chat":
-        body = chat_space(app, run_name, draft_message)
-        subtitle = "Discuss the science or send a question to literature discovery."
+        body = chat_space(app, folder, run_name, draft_message, pending_mission)
+        if run_picker:
+            body += f'<section><h2>Research history</h2>{run_picker}</section>'
+        subtitle = "Submit a question and target, then follow the evidence and results here."
     elif view == "agents":
         trace = agent_trace(app, folder) if folder else ""
         trace = trace or '<p class="muted">Agent events appear when a run records activity.</p>'
         body = (f'<div class="columns"><div class="stack">{run_card}'
-                f'<section id="protocol"><h2>Protocol approval</h2>{protocol_status(counts)}</section>'
-                f'{review}</div><div class="stack">{phases(counts, status)}'
+                f'<section id="protocol"><h2>Protocol evaluation</h2>{protocol_status(counts, is_mission)}</section>'
+                f'{review}</div><div class="stack">{phases(counts, status, is_mission)}'
                 f'<section><h2>Agent activity</h2>{trace}</section></div></div>')
         subtitle = "Follow literature, solver and critic activity from the run journal."
     elif view == "evidence":
@@ -642,17 +700,17 @@ value="{draft['target_pct']}" required></label>
     else:
         body = f"""<div class="stack">{compute_cards(health)}
 <div class="columns"><div class="stack"><section><h2>Research workspace</h2>
-<p>Start with a research question, review the evidence and approve the protocol before simulation.</p>
+<p>Submit a research question and a PCE target. The agent checks the evidence and reports progress in Chat Space.</p>
 <form class="search" method="post"><input type="hidden" name="token" value="{app.token}">
 <input aria-label="Research question" name="topic" required minlength="3" maxlength="500"
 value="{escape(app.mask(draft_message))}" placeholder="Enter a research question">
-<button class="primary" name="action" value="discover">Find references</button></form>
-<div class="actions">{actions}</div></section>{run_card}</div><div class="stack">{phases(counts, status)}
+<button class="primary" name="action" value="mission">Start research</button></form>
+<div class="actions">{actions}</div></section>{run_card}</div><div class="stack">{phases(counts, status, is_mission)}
 <section><h2>Evidence and methods</h2><p><a href="{escape(view_url("evidence", run_name))}">Open Evidence</a></p>
 <p><a href="/paper">{escape(heading)}</a></p></section></div></div>{review}</div>"""
         subtitle = "Single-junction experiments under AM1.5G at 300 K and 1,000 W/m²."
     return layout(view, body, health, run=run_name, subtitle=subtitle, notice=notice,
-                  refresh=bool(active and view in ("overview", "agents") and not review))
+                  refresh=bool(active and view in ("overview", "agents") and not review), live_feed=view == "chat")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -673,7 +731,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; "
-                         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+                         "script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(payload)
 
@@ -683,7 +741,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         app = self.server.app
-        if url.path == "/status":
+        if url.path == "/lab-live.js":
+            self.send(HTTPStatus.OK, mission_chat.LIVE_SCRIPT, "application/javascript")
+        elif url.path == "/mission-feed":
+            try:
+                folder = app.run_folder(parse_qs(url.query).get("run", [""])[0])
+                self.send(HTTPStatus.OK, json.dumps(app.feed(folder)), "application/json")
+            except (OSError, ValueError, sqlite3.Error):
+                self.send_error(HTTPStatus.NOT_FOUND)
+        elif url.path == "/status":
             self.send(HTTPStatus.OK, json.dumps(app.health()), "application/json")
         elif url.path == "/finding":
             from pvagent.journal import Journal
@@ -769,8 +835,13 @@ class Handler(BaseHTTPRequestHandler):
                 app.resume_run(form)
             elif action == "discover":
                 app.discover(form["topic"])
-            elif action == "chat":
-                app.chat(form)
+            elif action in {"chat", "mission"}:
+                target = parse_target(form["topic"], form.get("target_pce", ""))
+                if action == "mission" or target is not None:
+                    app.launch_mission(form["topic"], target)
+                    action = "mission"
+                else:
+                    app.chat(form)
             elif action == "supplement":
                 app.review(form, adding=True)
             elif action == "confirm":
@@ -783,6 +854,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Unknown dashboard action.")
             if action == "chat":
                 destination = view_url("chat", form.get("run")) + "#latest-message"
+            elif action == "mission":
+                destination = view_url("chat", app.run.relative_to(app.root).as_posix())
             elif action in ("save", "credentials"):
                 destination = view_url("settings") + "&saved=1"
             else:

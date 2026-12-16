@@ -101,7 +101,7 @@ def papers(topic, observations):
                     or not isinstance(title, str) or not title or not isinstance(abstract, str)):
                 continue
             score = relevance(topic, f"{title} {abstract} {doi}")
-            if score < 0.2:
+            if score < 0.2 and doi.casefold() not in topic.casefold():
                 continue
             metrics, spans, ambiguous = extract(abstract)
             entry = dict(doi=doi, title=title, year=paper.get("year"), provider=item["provider"],

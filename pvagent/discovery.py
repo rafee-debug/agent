@@ -1,6 +1,7 @@
 """Research intake. Bounded source queries, evidence-linked proposals, no locks or planner."""
 import hashlib
 import json
+from urllib.parse import quote
 
 from . import agent
 from .device_record import validate_record
@@ -13,8 +14,12 @@ def crossref(http, query):
     data = http("GET", "https://api.crossref.org/works", params={
         "query.bibliographic": query, "rows": 8, "filter": "type:journal-article",
         "select": "DOI,title,published,abstract"}).json()
+    return crossref_papers(data["message"]["items"])
+
+
+def crossref_papers(items):
     found = []
-    for item in data["message"]["items"]:
+    for item in items:
         if not item.get("title"):
             continue
         found.append({"title": item["title"][0], "externalIds": {"DOI": item["DOI"]},
@@ -107,13 +112,17 @@ def observations(journal):
     return [(n, row["output"]) for n, _, row in journal.records("discovery_result")]
 
 
-def proposal(topic, results):
+def proposal(topic, results, *, mission=None):
     options = candidate_records(topic, results)
     p = json.loads(LOCK.read_bytes())
     target = p["target"]["value"]
     if options and options[0]["runnable"]:
         target = max(target, round(options[0]["published"]["pce_pct"] + 0.5, 2))
-    return {"status": "AWAITING_REVIEW" if any(c["runnable"] for c in options) else "NEEDS_EVIDENCE",
+    if mission:
+        status = "AGENT_EVALUATING"
+    else:
+        status = "AWAITING_REVIEW" if any(c["runnable"] for c in options) else "NEEDS_EVIDENCE"
+    return {"status": status,
             "topic": topic, "candidates": options, "absolute_tolerances": p["absolute_tolerances"],
             "suggested_target_pct": target, "spectrum": p["spectrum"],
             "temperature_K": p["temperature_K"], "incident_W_m2": p["incident_W_m2"]}
@@ -132,7 +141,10 @@ def index_device(journal):
 
 
 def discover(journal):
-    topic = journal.latest("topic")[2]["question"]
+    request = journal.latest("topic")[2]
+    topic = request["question"]
+    goal = request.get("mission")
+    query = topic[:500] if goal else topic
 
     calls = {i: r for i, _, r in journal.records("discovery_call")}
     done = [calls[r["call"]] for _, _, r in journal.records("discovery_result", "discovery_error")]
@@ -149,23 +161,43 @@ def discover(journal):
 
     search("library", library, topic=topic)
     search("literature", lambda **kw: agent.literature(journal.http, **kw),
-           provider="semantic_scholar", query=topic)
-    search("crossref", lambda **kw: crossref(journal.http, **kw), query=topic)
-    search("web", lambda **kw: agent.web_search(journal.http, **kw), query=topic)
-    search("datasets", lambda **kw: datasets(journal.http, **kw), query=topic)
+           provider="semantic_scholar", query=query)
+    search("crossref", lambda **kw: crossref(journal.http, **kw), query=query)
+    search("web", lambda **kw: agent.web_search(journal.http, **kw), query=query)
+    search("datasets", lambda **kw: datasets(journal.http, **kw), query=query)
+    if goal and goal["reference_doi"]:
+        def exact(doi):
+            url = "https://api.crossref.org/works/" + quote(doi, safe="")
+            return crossref_papers([journal.http("GET", url).json()["message"]])
+
+        search("crossref_doi", exact, doi=goal["reference_doi"])
+        search("datasets", lambda **kw: datasets(journal.http, **kw), query=goal["reference_doi"])
     seeds = candidate_records(topic, observations(journal))
     for paper in seeds[:2]:
         search("literature", lambda **kw: agent.literature(journal.http, **kw),
                provider="semantic_scholar", query="DOI:" + paper["doi"])
         search("citations", lambda **kw: agent.citations(journal.http, **kw), doi=paper["doi"])
         search("references", lambda **kw: agent.references(journal.http, **kw), doi=paper["doi"])
+    if goal:
+        from .mission import choose
+        current = observations(journal)
+        if choose(proposal(topic, current, mission=goal), goal, current) is None:
+            focus = [item for item in seeds
+                     if not goal["reference_doi"] or item["doi"].casefold() == goal["reference_doi"]]
+            for item in focus[:2]:
+                search("datasets", lambda **kw: datasets(journal.http, **kw), query=item["doi"])
+                search("web", lambda **kw: agent.web_search(journal.http, **kw),
+                       query=item["title"][:180] + " photovoltaic J-V curve supplementary data")
+            if not focus and not goal["reference_doi"]:
+                search("datasets", lambda **kw: datasets(journal.http, **kw),
+                       query=topic[:200] + " current voltage photovoltaic device")
     candidates = candidate_records(topic, observations(journal))
     known = [p["hill_formula"] for p in candidates if p.get("hill_formula")]
     known += list(formulas(topic + " " + " ".join(p["title"] for p in candidates)))
     if not known:
         # Search the materials index without treating a guess as a composition match.
         search("materials_index", lambda **kw: agent.web_search(journal.http, **kw),
-               query="site:nomad-lab.eu " + topic)
+               query="site:nomad-lab.eu " + query)
     for formula in list(dict.fromkeys(known))[:4]:
         search("materials", lambda **kw: agent.materials(journal.http, **kw), formula=formula)
-    journal.log("protocol_proposal", proposal(topic, observations(journal)))
+    journal.log("protocol_proposal", proposal(topic, observations(journal), mission=goal))

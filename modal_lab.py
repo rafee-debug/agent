@@ -22,7 +22,7 @@ for name in ("pvagent", "reference", "protocol", "device_simulator"):
     image = image.add_local_dir(name, "/root/" + name, ignore=["**/__pycache__/**", "**/*.pyc",
                                                               "**/.pytest_cache/**", "**/*.egg-info/**",
                                                               "**/dist/**", "**/build/**"])
-for name in ("dashboard.py", "lab_ui.py", "lab_chat.py", "operations.py", "requirements.lock", "PAPER.md"):
+for name in ("dashboard.py", "lab_ui.py", "lab_chat.py", "mission_chat.py", "operations.py", "requirements.lock", "PAPER.md"):
     image = image.add_local_file(name, "/root/" + name)
 
 

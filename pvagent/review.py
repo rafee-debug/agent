@@ -1,4 +1,4 @@
-"""Explicit human review is the only transition from a topic to a protocol lock."""
+"""Provenance checks for operator-reviewed and unattended protocol locks."""
 import json
 import tempfile
 from pathlib import Path
@@ -10,12 +10,15 @@ from .next_protocol import METRICS, load_next_protocol, read_draft
 from .physics import LOCK
 
 
-def submit(journal, topic, inputs):
+def submit(journal, topic, inputs, *, mission=None):
     from .discovery import discover
     topic = " ".join(topic.split())
-    if not 3 <= len(topic) <= 500:
-        raise ValueError("Enter a topic of 3 to 500 characters")
+    maximum = 2000 if mission is not None else 500
+    if not 3 <= len(topic) <= maximum:
+        raise ValueError(f"Enter a topic of 3 to {maximum} characters")
     request = {"question": topic, "inputs": inputs}
+    if mission is not None:
+        request["mission"] = mission
     if journal.latest()[0]:
         journal.verify()
         if journal.latest("topic")[2] != request or journal.latest("protocol_proposal")[0]:
@@ -47,6 +50,8 @@ def supplemental_record(journal, supplied):
 
 def supplement(journal, *, ticket, choice, citation, device, inputs):
     from .discovery import index_device
+    if journal.latest("topic")[2].get("mission"):
+        raise ValueError("Autonomous missions use independently retrieved evidence.")
     if journal.verify() != ticket or journal.latest()[1] != "protocol_proposal":
         raise ValueError("Review the latest proposal first")
     if journal.latest("topic")[2]["inputs"] != inputs:
@@ -65,7 +70,7 @@ def selection(journal, ticket, choice, draft):
         raise ValueError("Expected one topic and a review proposal")
     n, _, review = proposals[-1]
     head = journal.db.execute("SELECT sha FROM events WHERE n=?", (n,)).fetchone()[0]
-    if head != ticket or review != proposal(topics[0][2]["question"], observations(journal)):
+    if head != ticket or review != proposal(topics[0][2]["question"], observations(journal), mission=topics[0][2].get("mission")):
         raise ValueError("Proposal changed. Review the recorded sources again.")
     if type(choice) is not int or not 0 <= choice < len(review["candidates"]):
         raise ValueError("Select one published reference")
@@ -91,9 +96,23 @@ def selection(journal, ticket, choice, draft):
 
 
 def confirm(journal, *, approved, ticket, choice, target, tolerances, inputs):
-    """Called only by the dashboard's protected human confirmation form."""
-    if approved is not True:
-        raise ValueError("Explicit human confirmation is required")
+    if approved is not True or journal.latest("topic")[2].get("mission"):
+        raise ValueError("Explicit operator confirmation is required for this review path")
+    return record_review(journal, "human_confirmation", ticket, choice, target, tolerances, inputs)
+
+
+def review_automatically(journal, *, choice, target, inputs):
+    from .mission import POLICY, choose
+    goal = journal.latest("topic")[2]["mission"]
+    review = journal.latest("protocol_proposal")[2]
+    if (goal["policy"] != POLICY or target != goal["target_pct"]
+            or choice != choose(review, goal, observations(journal))):
+        raise ValueError("Automatic review differs from the evidence policy or requested target")
+    return record_review(journal, "agent_review", journal.verify(), choice, target,
+                         review["absolute_tolerances"], inputs)
+
+
+def record_review(journal, kind, ticket, choice, target, tolerances, inputs):
     if journal.verify() != ticket or journal.latest()[1] != "protocol_proposal":
         raise ValueError("Stale or already confirmed proposal")
     if journal.latest("topic")[2]["inputs"] != inputs:
@@ -115,8 +134,12 @@ def confirm(journal, *, approved, ticket, choice, target, tolerances, inputs):
             alt.write_bytes(canonical(item["project"]).encode())
             paths.append(alt)
         files = journal.hashes(paths)
-    journal.log("human_confirmation", {"approved": True, "proposal_sha256": ticket, "choice": choice,
+    journal.log(kind, {"approved": True, "proposal_sha256": ticket, "choice": choice,
                                        "draft": draft, "source_event": selected["source_event"], "files": files})
+    lock_review(journal, draft)
+
+
+def lock_review(journal, draft):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "reviewed.json"
         path.write_bytes(canonical(draft).encode())
@@ -124,17 +147,29 @@ def confirm(journal, *, approved, ticket, choice, target, tolerances, inputs):
 
 
 def reviewed_protocol(journal, protocol):
-    confirmations = list(journal.records("human_confirmation"))
+    confirmations = list(journal.records("human_confirmation", "agent_review"))
     locks = list(journal.records("next_protocol_lock"))
     if len(confirmations) != 1 or len(locks) != 1:
-        raise ValueError("Topic requires one explicit human confirmation and protocol lock")
-    n, _, approval = confirmations[0]
+        raise ValueError("The topic requires one recorded review and protocol lock")
+    n, kind, approval = confirmations[0]
     proposal_n = journal.latest("protocol_proposal")[0]
     if (approval["approved"] is not True or n != proposal_n + 1 or locks[0][0] != n + 1
             or any(i <= locks[0][0] for i, _, _ in journal.records(
                 "campaign", "manifest", "tool_call", "tool_result", "decision", "critic", "diagnostic", "run_status"))):
-        raise ValueError("Campaign preceded human review")
+        raise ValueError("Campaign preceded protocol review")
     draft = approval["draft"]
+    topic = journal.latest("topic")[2]
+    goal = topic.get("mission")
+    if goal:
+        from .mission import POLICY, choose, request
+        if (kind != "agent_review" or goal != request(topic["question"], goal["target_pct"])
+                or goal["policy"] != POLICY or draft["target_pct"] != goal["target_pct"]
+                or approval["choice"] != choose(journal.latest("protocol_proposal")[2],
+                                               goal, observations(journal))):
+            raise ValueError("Automatic review violates the recorded mission policy")
+        protocol = {**protocol, "mission": goal}
+    elif kind != "human_confirmation":
+        raise ValueError("An operator-reviewed topic requires operator approval")
     if (journal.root / "inputs/next-protocol.json").read_bytes() != canonical(draft).encode():
         raise ValueError("Locked protocol differs from human confirmation")
     selected, device = selection(journal, approval["proposal_sha256"], approval["choice"], draft)
@@ -154,10 +189,10 @@ def protect_intake(journal, args, inputs):
     topic = journal.latest("topic")[2]
     if not topic:
         return
-    if (args.command not in {"verify", "run"} or getattr(args, "study", None)
-            or getattr(args, "next_protocol", None) or not journal.latest("human_confirmation")[0]
+    if (args.command not in {"verify", "run", "mission"} or getattr(args, "study", None)
+            or getattr(args, "next_protocol", None) or not (journal.latest("human_confirmation")[0] or journal.latest("agent_review")[0])
             or not journal.latest("next_protocol_lock")[0] or (journal.root / "inputs/study.json").exists()):
-        raise ValueError("Review and confirm this proposal in the dashboard before running it")
+        raise ValueError("A recorded review and protocol lock are required before running the topic")
     if topic["inputs"] != inputs:
         raise ValueError("Implementation changed since the topic was submitted")
     journal.verify()
