@@ -96,7 +96,8 @@ class Evidence:
     def report(self, status):
         message = ""
         if status == "REPRODUCTION_FAILED":
-            message = agent.reproduction_failure(self.verdict["reproduction"])
+            message = agent.reproduction_failure(self.verdict["reproduction"],
+                                                 autonomous=bool(self.protocol.get("mission")))
         elif status == "BLOCKED":
             message = self.planner_failure or "See the journal for tool or planner errors before retrying."
         elif status == "SEARCH_EXHAUSTED":

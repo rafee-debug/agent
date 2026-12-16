@@ -26,7 +26,7 @@ def key(action):
     return json.dumps([action["tool"], action["args"]], sort_keys=True)
 
 
-def reproduction_failure(reproduction):
+def reproduction_failure(reproduction, *, autonomous=False):
     if not any(check["status"] == "missed" for check in reproduction.values()):
         return None
     details = []
@@ -45,7 +45,9 @@ def reproduction_failure(reproduction):
             details.append(f"{engine} {metric}: absolute error {miss['absolute_error']:.6g} {unit} "
                            f"({percent}), exceeds tolerance {miss['tolerance']:.6g} {unit} "
                            f"by {miss['excess_over_tolerance']:.6g} {unit}{excess}.")
-    return " ".join([*details, "Human review is required before screening."])
+    conclusion = ("Automatic diagnostics could not validate the baseline. Screening ended."
+                  if autonomous else "Human review is required before screening.")
+    return " ".join([*details, conclusion])
 
 
 def candidates(results, protocol, verdict=None):

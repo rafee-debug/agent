@@ -220,6 +220,8 @@ class Dashboard:
         data = mission_chat.thread(folder, active)
         if data:
             data["question"] = self.mask(data["question"])
+            if data["status"] == "Saved" and folder == self.run and self.process and self.process.poll():
+                data["status"] = "Interrupted"
             for message in data["messages"]:
                 message["text"] = self.mask(message["text"])
         return data

@@ -143,7 +143,7 @@ LIVE_SCRIPT = r"""
       question.textContent = payload.question;
       target.textContent = payload.target_pct + "% PCE";
       finished = !payload.active && ["Target Met", "Search Exhausted", "Reproduction Failed",
-        "Evidence Gap", "Outside Model Scope", "Blocked"].includes(payload.status);
+        "Evidence Gap", "Outside Model Scope", "Blocked", "Interrupted"].includes(payload.status);
       finding.hidden = !payload.finding;
       archive.hidden = !payload.archive;
       const key = JSON.stringify(payload.messages);
