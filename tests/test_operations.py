@@ -124,8 +124,9 @@ class Operations(unittest.TestCase):
         url = f"http://127.0.0.1:{server.server_port}/"
         self.assertEqual(requests.get(url, timeout=3).status_code,401)
         auth = ("lab",password)
-        data = requests.get(url+"status",auth=auth,timeout=3).json()
-        self.assertEqual(data, record["status"])
+        response = requests.get(url+"status",auth=auth,timeout=3)
+        self.assertEqual(response.json(), record["status"])
+        self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
         self.assertEqual(requests.post(url,auth=auth,timeout=3).status_code,403)
         record["status"]["state"]="running"
         record["url"]="https://tunnel.invalid"
