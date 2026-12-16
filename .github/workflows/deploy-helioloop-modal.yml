@@ -1,0 +1,67 @@
+name: Deploy HelioLoop to Modal
+on:
+  workflow_dispatch:
+    inputs:
+      cloudflare_preview:
+        description: Run a 30-minute Cloudflare Quick Tunnel after deploying
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: helioloop-modal-main
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Modal CLI
+        run: python -m pip install modal==1.7.0
+      - name: Deploy HelioLoop to Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          HELIOLOOP_PASSWORD: ${{ secrets.HELIOLOOP_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+          import secrets
+
+          import modal
+
+          for name in ('MODAL_TOKEN_ID', 'MODAL_TOKEN_SECRET'):
+              if not os.environ.get(name):
+                  raise SystemExit(f'Missing GitHub Actions secret {name}')
+          password = os.environ.get('HELIOLOOP_PASSWORD', '')
+          if len(password) < 32 or any(not ' ' <= char <= '~' for char in password):
+              raise SystemExit('Set HELIOLOOP_PASSWORD to at least 32 printable ASCII characters')
+
+          modal.Secret.objects.create(
+              'helioloop-login', {'HELIOLOOP_PASSWORD': password},
+              allow_existing=True, environment_name='main',
+          )
+          vault_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode('ascii')
+          modal.Secret.objects.create(
+              'helioloop-worker', {'HELIOLOOP_VAULT_KEY': vault_key},
+              allow_existing=True, environment_name='main',
+          )
+          PY
+          unset HELIOLOOP_PASSWORD
+          modal deploy --env main --tag "$GITHUB_SHA" modal_lab.py
+      - name: Start Cloudflare preview
+        if: inputs.cloudflare_preview
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          echo 'Find the temporary URL in the helioloop-preview app logs in the Modal console.'
+          modal run --env main --quiet modal_preview.py::quick_tunnel >/dev/null
