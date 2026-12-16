@@ -22,6 +22,7 @@ image = (
     )
     .add_local_file("gateway.py", "/root/gateway.py")
     .add_local_file("operations.py", "/root/operations.py")
+    .add_local_file("lab_ui.py", "/root/lab_ui.py")
 )
 
 

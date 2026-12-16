@@ -6,8 +6,9 @@ import json
 import secrets
 import threading
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
+from lab_ui import offline_page
 from operations import heartbeat_status
 
 
@@ -33,7 +34,8 @@ class Gateway(BaseHTTPRequestHandler):
             return self.respond(401, headers=[("WWW-Authenticate", 'Basic realm="HelioLoop"')])
         if self.command == "POST" and self.headers.get("Origin") != "https://" + self.headers["Host"]:
             return self.respond(403)
-        if urlsplit(self.path).path not in ("/", "/paper", "/status", "/archive", "/finding"):
+        url = urlsplit(self.path)
+        if url.path not in ("/", "/paper", "/status", "/archive", "/finding"):
             return self.respond(404)
         try:
             size = int(self.headers.get("Content-Length", 0))
@@ -44,6 +46,11 @@ class Gateway(BaseHTTPRequestHandler):
         record = self.server.registry.get("worker")
         status = heartbeat_status(record, time.time())
         if status["state"] != "running":
+            if self.command == "GET" and url.path == "/":
+                view = parse_qs(url.query).get("view", ["overview"])[0]
+                policy = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+                return self.respond(200, offline_page(view, status).encode(), "text/html; charset=utf-8",
+                                    [("Content-Security-Policy", policy)])
             return self.respond(200 if self.command == "GET" else 503, json.dumps(status).encode(), "application/json")
         tunnel = urlsplit(record["url"])
         if tunnel.scheme != "https" or not tunnel.hostname:

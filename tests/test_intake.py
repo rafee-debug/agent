@@ -97,6 +97,32 @@ class TestLab(unittest.TestCase):
             self.assertIn("run", start.call_args.args[0])
         self.assertEqual(self.j.latest()[1], "next_protocol_lock")
 
+    def test_chat_submission_on_workspace_route_does_not_start_discovery(self):
+        url = self.dashboard() + "?view=chat"
+        self.app.planner = {"LLM_API_URL": "https://fixture.invalid/v1",
+                            "LLM_MODEL_NAME": "lab-chat", "LLM_API_KEY": "fixture-only-key"}
+        page = BeautifulSoup(requests.get(url, timeout=5).text, "html.parser")
+        token = page.select_one("input[name=token]")["value"]
+        reply = {"choices": [{"message": {"content": "Review the measured <Voc>."}}]}
+        with patch("lab_chat.requests.post") as model, patch("dashboard.subprocess.Popen") as start:
+            model.return_value.status_code = 200
+            model.return_value.json.return_value = reply
+            from http.client import HTTPConnection
+            from urllib.parse import urlencode, urlsplit
+            target = urlsplit(url)
+            connection = HTTPConnection(target.hostname, target.port, timeout=5)
+            self.addCleanup(connection.close)
+            connection.request("POST", "/?view=chat", urlencode({
+                "token": token, "view": "chat", "topic": "How do we compare the references?", "action": "chat",
+            }), {"Content-Type": "application/x-www-form-urlencoded"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 303)
+            self.assertIn("view=chat", response.getheader("Location"))
+            response.read()
+            start.assert_not_called()
+        self.assertNotIn("fixture-only-key", self.app.conversation.read_text())
+        self.assertIn("Review the measured &lt;Voc&gt;.", requests.get(url, timeout=5).text)
+
     def discover(self, *, native=True, topic="CsPbI3 series resistance"):
         datasets = [{"record": self.native, "source": "https://zenodo.org/records/123"}] if native else []
         empty = {"provider": "semantic_scholar", "papers": []}

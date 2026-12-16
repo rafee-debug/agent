@@ -17,6 +17,9 @@ from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from filelock import FileLock
 
+import lab_chat
+from lab_ui import VIEWS, compute_cards, layout, number, view_url
+
 from pvagent.next_protocol import ACTIVE, METRICS, read_draft
 from pvagent.planner import IFM_ENDPOINT, IFM_MODEL, Planner, api_endpoint, ifm_keys
 from operations import Meter, Vault, activity
@@ -224,6 +227,21 @@ class Dashboard:
                         tolerances={k: float(form[k]) for k in METRICS}, inputs=manifest()["inputs"])
         self.start(folder, "run")
 
+    @property
+    def conversation(self):
+        return self.draft_file.with_name("chat.json")
+
+    def chat(self, form):
+        turns = lab_chat.history(self.conversation)
+        active = self.health()
+        context = json.dumps({key: active.get(key) for key in (
+            "campaign", "campaign_running", "verdict", "activity", "last_critic",
+        )}, ensure_ascii=False)
+        updated = lab_chat.complete(self.planner, form["topic"], turns, context)
+        for turn in updated:
+            turn["content"] = self.mask(turn["content"])
+        atomic_json(self.conversation, updated)
+
     def require_ifm(self):
         planner = Planner.from_env(self.planner)
         if (planner.endpoint, planner.model) != (IFM_ENDPOINT, IFM_MODEL):
@@ -267,53 +285,6 @@ class Dashboard:
                 text = text.replace(key, "[redacted]")
         return text
 
-
-STYLE = """
-:root {color-scheme: light; --ink:#142924; --sub:#455e55; --line:#d5dfd7;
-       --pine:#184b3b; --cream:#f4f7f0; --paper:#fff; --warn:#8a3b16;}
-* {box-sizing:border-box} body {margin:0;background:var(--cream);color:var(--ink);
-font:15px/1.5 'Segoe UI',system-ui,sans-serif}
-header {background:#122b23;color:#fff;padding:27px max(24px,calc((100vw - 1120px)/2));}
-header span {letter-spacing:.09em;font-size:13px;font-weight:650;color:#bbd9b9;}
-h1 {margin:2px 0 0; font-size:clamp(27px,4vw,39px);font-weight:650;letter-spacing:-.045em}
-main {max-width:1168px;margin:0 auto;padding:24px;display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:20px;align-items:start}
-section {border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:21px;min-width:0;}
-h2 {margin:0 0 12px;font-size:20px;letter-spacing:-.025em} h3 {margin:14px 0 7px;font-size:15px;}
-p {margin:8px 0} a {color:var(--pine)} label {display:block;font-weight:600}
-input,select,button {font:inherit;border-radius:7px;padding:7px 10px;min-width:0}
-input,select {border:1px solid #9eb1a7;background:white;color:var(--ink);width:100%;margin:3px 0 9px}
-button {border:1px solid var(--pine);color:var(--pine);background:white;font-weight:650;cursor:pointer;}
-button.primary {background:var(--pine);color:white} button:hover {filter:brightness(.93)}
-.actions {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
-.runpick {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.runpick select {margin:0} .metrics {display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.verdict {font:650 14px/1.4 ui-monospace,Consolas,monospace;display:inline-block;border-radius:5px;
-padding:5px 9px;background:#e4efe5;color:#234a33;margin:12px 0 5px;overflow-wrap:anywhere}
-.verdict.fail {background:#f9ebe0;color:var(--warn)}
-small,.source {display:block;color:var(--sub);line-height:1.45} .source {margin-top:13px}
-.diagnosis {border-left:3px solid #b56a3a;padding:0 0 0 10px;color:#653c2b;overflow-wrap:anywhere}
-dl {margin:7px 0 12px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 13px}
-dt {font-weight:620} dd {margin:0;overflow-wrap:anywhere} summary {cursor:pointer;font-weight:600}
-pre {background:#f1f4ee;border-radius:7px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;
-max-height:280px;overflow:auto;font-size:12px}
-.notice {grid-column:1/-1;background:#e4efe5;border-radius:7px;padding:9px 12px;margin:0}
-.notice.error {background:#f9ebe0;color:var(--warn)}
-.evidence {grid-column:1/-1} :focus-visible {outline:2px solid #237752;outline-offset:2px}
-.topic {grid-column:1/-1;border-top:4px solid var(--pine)}
-.topic form.search {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.search input {flex:1 1 330px;margin:0} .topic small {margin-top:7px}
-input[type=radio],input[type=checkbox] {width:auto;accent-color:var(--pine);margin-right:7px}
-.candidate {background:#f4f7f0;padding:14px;border-radius:9px;margin:10px 0;overflow-wrap:anywhere}
-.facts {display:flex;gap:8px 24px;flex-wrap:wrap;font-variant-numeric:tabular-nums;margin:9px 0}
-.limits {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
-.source-list {max-height:320px;overflow:auto;overflow-wrap:anywhere}
-.source-list article {border-top:1px solid var(--line);padding:10px 0}
-.review label {font-size:14px} .review button {margin-top:10px}
-.review textarea {border:1px solid #9eb1a7;border-radius:7px;padding:9px;width:100%;min-height:110px}
-.review details {margin:10px 0}
-.download {display:inline-block;font-weight:650;margin-top:10px}
-@media(max-width:780px) {main {grid-template-columns:1fr;padding:16px} section {padding:16px}}
-"""
 
 
 DIODE_FIELDS = {"jsc": "Photocurrent (A/m²)", "j01": "J01 (A/m²)", "j02": "J02 (A/m²)",
@@ -426,14 +397,129 @@ min="0" max="100" value="{review["suggested_target_pct"]}"></label></div>
 <button class="primary" name="action" value="confirm">Lock protocol and start campaign</button></form></section>"""
 
 
-def render(app, selected, message="", error=False):
+def agent_trace(app, folder):
+    journal = folder / "journal.sqlite3"
+    if not journal.is_file():
+        return ""
+    kinds = (
+        "discovery_call", "discovery_result", "discovery_error", "protocol_proposal",
+        "human_confirmation", "next_protocol_lock", "decision", "tool_call", "tool_result",
+        "tool_error", "investigation", "diagnostic", "critic", "run_status",
+    )
+    placeholders = ",".join("?" for _ in kinds)
+    with closing(sqlite3.connect(journal.as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
+        events = db.execute(f"SELECT n,utc,kind,payload FROM events WHERE kind IN ({placeholders}) "
+                            "ORDER BY n DESC LIMIT 18", kinds).fetchall()
+    if not events:
+        return ""
+    rows = []
+    for n, utc, kind, payload in events:
+        data = json.loads(payload)
+        actor = data.get("agent") or data.get("tool")
+        if not actor and kind.startswith("discovery"):
+            actor = "Literature"
+        detail = " · ".join(str(data[key]) for key in ("status", "next_step", "error_type") if data.get(key))
+        label = kind.replace("_", " ").capitalize()
+        rows.append(f"<tr><td>#{n}</td><td>{escape(label)}</td>"
+                    f"<td>{escape(app.mask(str(actor or '—')))}</td>"
+                    f"<td>{escape(app.mask(detail) or '—')}</td>"
+                    f'<td><time datetime="{escape(utc)}">{escape(utc[:16].replace("T", " "))}</time></td></tr>')
+    return ('<div class="table"><table><thead><tr><th>Event</th><th>Action</th><th>Role / tool</th>'
+            '<th>Outcome</th><th>UTC</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table></div>')
+
+
+def phases(counts, status):
+    rows = [
+        ("Literature discovery", "Recorded" if counts.get("discovery_result") else
+         "Requested" if counts.get("topic") else "Pending"),
+        ("Human protocol review", "Approved" if counts.get("human_confirmation") else
+         "Review needed" if counts.get("protocol_proposal") else "Pending"),
+        ("Simulation", "Recorded" if counts.get("tool_result") else
+         "In progress" if counts.get("tool_call") else "Pending"),
+        ("Critic and verification", "Recorded" if counts.get("critic") else "Pending"),
+        ("Final verdict", status if counts.get("run_status") else "Pending"),
+    ]
+    lines = "".join(
+        f'<li><span>{title}</span><span class="tag{" wait" if state in ("Pending", "Review needed") else ""}">'
+        f'{escape(state)}</span></li>' for title, state in rows
+    )
+    return f'<section><h2>Research workflow</h2><ol class="phase-list">{lines}</ol></section>'
+
+
+def protocol_status(counts):
+    if counts.get("human_confirmation"):
+        return '<p>Operator approval is recorded in this experiment’s journal.</p>'
+    if counts.get("protocol_proposal"):
+        return '<p>A proposal has been recorded. Review the device, target and tolerances before approval.</p>'
+    return '<p>Run literature discovery to prepare a proposal for review.</p>'
+
+
+def measurement_table(verdict):
+    rows = []
+    for measurement in verdict.get("measurements", [])[-30:]:
+        engine = measurement.get("engine", measurement.get("tool", "—"))
+        scenario = measurement.get("case")
+        if scenario is None:
+            scenario = number(measurement.get("rs"), " Ω·cm²")
+        values = "".join(f'<td>{number(measurement.get(field), digits=3)}</td>' for field in METRICS)
+        rows.append(f"<tr><td>{escape(str(ENGINE_NAMES.get(engine, engine)))}</td>"
+                    f"<td>{escape(str(scenario))}</td>{values}</tr>")
+    if not rows:
+        return '<section><h2>Solver measurements</h2><p class="muted">No solver measurements are recorded for this run.</p></section>'
+    return (f'<section><h2>Solver measurements</h2><div class="table"><table><thead><tr>'
+            '<th>Solver</th><th>Case</th><th>Voc (V)</th><th>Jsc (mA/cm²)</th><th>FF (%)</th><th>PCE (%)</th>'
+            '</tr></thead><tbody>' + "".join(rows) + '</tbody></table></div></section>')
+
+
+def reference_card(protocol):
+    doi = protocol["source_doi"]
+    url = "https://doi.org/" + quote(doi, safe="/")
+    published = protocol.get("published", {})
+    labels = ("Voc (V)", "Jsc (mA/cm²)", "FF (%)", "PCE (%)")
+    values = "".join(f"<dt>{label}</dt><dd>{number(published.get(field), digits=3)}</dd>"
+                     for field, label in zip(METRICS, labels))
+    return (f'<section><h2>Bundled experimental reference</h2>'
+            f'<p><a href="{escape(url)}">{escape(doi)}</a></p><dl>{values}</dl></section>')
+
+
+def chat_space(app, run_name, draft_message):
+    bubbles = []
+    turns = lab_chat.history(app.conversation)
+    for index, turn in enumerate(turns):
+        operator = turn["role"] == "user"
+        latest = ' id="latest-message"' if index == len(turns) - 1 else ""
+        bubbles.append(f'<div class="bubble{" operator" if operator else ""}"{latest}>'
+                       f'<strong>{"You" if operator else "Lab assistant"}</strong>'
+                       f'<p>{escape(app.mask(turn["content"]))}</p></div>')
+    chat_ready = all(app.planner.get(key) for key in PLANNER_KEYS)
+    communication = ("Chat sends your message and a small run summary to the configured model."
+                     if chat_ready else 'To enable model replies, configure a key in <a href="/?view=settings">Settings</a>.')
+    transcript = "".join(bubbles) or '<p class="muted">No messages yet.</p>'
+    return f"""<section><h2>Lab conversation</h2>
+<div class="transcript" role="log" aria-label="Lab conversation">{transcript}</div>
+<form method="post" class="composer">
+<input type="hidden" name="token" value="{app.token}">
+<input type="hidden" name="view" value="chat">
+<input type="hidden" name="run" value="{escape(run_name or '')}">
+<label for="lab-question">Research question or chat message</label>
+<textarea id="lab-question" name="topic" required minlength="3" maxlength="{lab_chat.MAX_MESSAGE}"
+placeholder="What evidence do we need to test this hypothesis?">{escape(app.mask(draft_message))}</textarea>
+<div class="actions"><button class="primary" name="action" value="chat"{"" if chat_ready else " disabled"}>Send message</button>
+<button name="action" value="discover">Find references</button></div>
+<small>{communication} Find references accepts questions up to 500 characters and starts a tracked research run.</small>
+</form></section>"""
+
+
+def render(app, selected, message="", error=False, view="overview", draft_message=""):
     folders = app.available_runs()
     folder = next((p for p in folders if p.relative_to(app.root).as_posix() == selected), None)
     if folder is None:
-        folder = folders[0] if folders else None
+        folder = app.run if app.run in folders else (folders[0] if folders else None)
     last, verdict = recorded_run(folder) if folder else (None, {})
     snapshot = folder / "inputs/next-protocol.json" if folder else None
     locked = json.loads(snapshot.read_bytes()) if snapshot and snapshot.is_file() else None
+    run_name = folder.relative_to(app.root).as_posix() if folder else None
+    view = view if view in VIEWS else "overview"
     process_code = app.process.poll() if folder and folder == app.run and app.process else None
     active = folder and folder == app.run and app.process is not None and process_code is None
     status = ("RUNNING" if active and (not last or last["kind"] != "run_status")
@@ -471,7 +557,8 @@ def render(app, selected, message="", error=False):
         options.append(f'<option value="{name}"{mark}>{name}</option>')
     run_picker = ""
     if options:
-        run_picker = ('<form class="runpick" method="get"><select name="run" aria-label="Recorded run">'
+        run_picker = (f'<form class="runpick" method="get"><input type="hidden" name="view" value="{view}">'
+                      '<select name="run" aria-label="Recorded run">'
                       + "".join(options) + '</select><button>View / refresh</button></form>')
     event = "No journal entry"
     if last:
@@ -499,8 +586,7 @@ def render(app, selected, message="", error=False):
     remove = "".join(f'<button name="remove" value="{i}" formnovalidate>Remove key {i}</button>'
                      for i in range(1, len(app.keys)+1))
     persistence = "Encrypted storage" if app.vault.cipher else "Session only"
-    health = escape(json.dumps(app.health(), indent=2))
-    refresh = '<meta http-equiv="refresh" content="8">' if active and not review else ""
+    health = app.health()
     settings = "" if app.tunnel_key else f"""<section aria-labelledby="settings-heading"><h2 id="settings-heading">Next single-junction run</h2>
 <form method="post"><input type="hidden" name="token" value="{app.token}">
 <label>Reference DOI<input name="source_doi" value="{escape(draft['source_doi'])}" required maxlength="256"></label>
@@ -516,34 +602,57 @@ value="{draft['target_pct']}" required></label>
 <div class="actions"><button name="action" value="save">Save settings</button>
 <button class="primary" name="action" value="run">Save and start run</button></div></form></section>
 """
-    page = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HelioLoop · Research dashboard</title>{refresh}<style>{STYLE}</style></head>
-<body><header><span>HELIOLOOP</span><h1>Research dashboard</h1></header>
-<main>{notice}
-<section><h2>Compute</h2><a href="/status">Live status JSON</a><pre>{health}</pre></section>
-<section><h2>IFM credentials</h2><p>{IFM_MODEL} · {len(app.keys)} configured · {persistence}</p>
+    run_card = f"""<section><h2>Experiment record</h2>{run_picker}
+<div class="verdict{alert}">{escape(status)}</div>
+{diagnosis_html}<dl><dt>Baseline engines</dt><dd>{escape(baseline_engines(verdict))}</dd>
+<dt>Accepted designs</dt><dd><code>{agrees}</code></dd></dl>
+<h3>Last journal entry</h3>{event}{foot}</section>"""
+    counts = activity(folder).get("event_counts", {}) if folder else {}
+    actions = f'<a class="primary" href="{escape(view_url("chat", run_name))}">Open Chat Space</a>'
+    if review:
+        actions += f'<a class="button" href="{escape(view_url("agents", run_name))}#protocol">Review protocol</a>'
+    else:
+        actions += f'<a class="button" href="{escape(view_url("agents", run_name))}">Open Agent Space</a>'
+    if view == "chat":
+        body = chat_space(app, run_name, draft_message)
+        subtitle = "Discuss the science or send a question to literature discovery."
+    elif view == "agents":
+        trace = agent_trace(app, folder) if folder else ""
+        trace = trace or '<p class="muted">Agent events appear when a run records activity.</p>'
+        body = (f'<div class="columns"><div class="stack">{run_card}'
+                f'<section id="protocol"><h2>Protocol approval</h2>{protocol_status(counts)}</section>'
+                f'{review}</div><div class="stack">{phases(counts, status)}'
+                f'<section><h2>Agent activity</h2>{trace}</section></div></div>')
+        subtitle = "Follow literature, solver and critic activity from the run journal."
+    elif view == "evidence":
+        baseline = json.loads((app.root / "protocol" / ACTIVE.name).read_bytes())
+        body = (f'<div class="stack">{run_card}{measurement_table(verdict)}{reference_card(baseline)}'
+                f'<section><h2>Methods</h2><p><a href="/paper">{escape(heading)}</a></p></section></div>')
+        subtitle = "Recorded solver results, reference measurements and verified artifacts."
+    elif view == "settings":
+        body = f"""<div class="stack"><section><h2>IFM credentials</h2>
+<p>{IFM_MODEL} · {len(app.keys)} configured · {persistence}</p>
 <form method="post"><input type="hidden" name="token" value="{app.token}">
-<input type="hidden" name="action" value="credentials">
+<input type="hidden" name="view" value="settings"><input type="hidden" name="action" value="credentials">
 <label>New API key<input name="new_key" type="password" autocomplete="off" required></label>
-<button>Add IFM key</button>{remove}</form></section>
-<section class="topic"><h2>Start with a research question</h2>
+<div class="actions"><button class="primary">Add IFM key</button>{remove}</div></form></section>
+{settings}<section><h2>Worker status</h2><a href="/status">Live status JSON</a>
+<details><summary>Telemetry</summary><pre>{escape(json.dumps(health, indent=2))}</pre></details></section></div>"""
+        subtitle = "Manage model credentials and inspect worker telemetry."
+    else:
+        body = f"""<div class="stack">{compute_cards(health)}
+<div class="columns"><div class="stack"><section><h2>Research workspace</h2>
+<p>Start with a research question, review the evidence and approve the protocol before simulation.</p>
 <form class="search" method="post"><input type="hidden" name="token" value="{app.token}">
 <input aria-label="Research question" name="topic" required minlength="3" maxlength="500"
-placeholder="How does series resistance affect mixed tin–lead perovskite cells?">
+value="{escape(app.mask(draft_message))}" placeholder="Enter a research question">
 <button class="primary" name="action" value="discover">Find references</button></form>
-<small>The literature role records source searches. You review the reference and target before any simulation.</small></section>
-{review}
-<section aria-labelledby="run-heading"><h2 id="run-heading">Run status</h2>{run_picker}
-<div class="verdict{alert}">{escape(status)}</div>
-<dl><dt>Baseline engines</dt><dd>{escape(baseline_engines(verdict))}</dd>
-<dt>Accepted designs</dt><dd><code>{agrees}</code></dd></dl>
-{diagnosis_html}{foot}
-<h3>Last journal entry</h3>{event}</section>
-{settings}
-<section class="evidence"><h2>Research write-up</h2><a href="/paper">{escape(heading)} · PAPER.md</a></section>
-</main></body></html>"""
-    return page
+<div class="actions">{actions}</div></section>{run_card}</div><div class="stack">{phases(counts, status)}
+<section><h2>Evidence and methods</h2><p><a href="{escape(view_url("evidence", run_name))}">Open Evidence</a></p>
+<p><a href="/paper">{escape(heading)}</a></p></section></div></div>{review}</div>"""
+        subtitle = "Single-junction experiments under AM1.5G at 300 K and 1,000 W/m²."
+    return layout(view, body, health, run=run_name, subtitle=subtitle, notice=notice,
+                  refresh=bool(active and view in ("overview", "agents") and not review))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -623,9 +732,10 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/":
             query = parse_qs(url.query)
             selected = query.get("run", [""])[0]
+            view = query.get("view", ["overview"])[0]
             message = "Settings saved." if "saved" in query else ""
             try:
-                self.send(HTTPStatus.OK, render(app, selected, message))
+                self.send(HTTPStatus.OK, render(app, selected, message, view=view))
             except (OSError, sqlite3.Error, ValueError) as exc:
                 self.send(HTTPStatus.SERVICE_UNAVAILABLE, app.mask(str(exc)), "text/plain")
         else:
@@ -636,10 +746,13 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_request() or self.headers.get("Origin", origin) != origin:
             self.send_error(HTTPStatus.FORBIDDEN)
             return
-        if self.path != "/" or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+        url = urlsplit(self.path)
+        if url.path != "/" or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             self.send_error(HTTPStatus.BAD_REQUEST)
             return
         app = self.server.app
+        query = parse_qs(url.query)
+        form = {}
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 6_000_000:
@@ -656,6 +769,8 @@ class Handler(BaseHTTPRequestHandler):
                 app.resume_run(form)
             elif action == "discover":
                 app.discover(form["topic"])
+            elif action == "chat":
+                app.chat(form)
             elif action == "supplement":
                 app.review(form, adding=True)
             elif action == "confirm":
@@ -666,10 +781,17 @@ class Handler(BaseHTTPRequestHandler):
                     app.launch()
             else:
                 raise ValueError("Unknown dashboard action.")
-            destination = "/?saved=1" if action in ("save", "credentials") else "/?" + urlencode({
-                "run": app.run.relative_to(app.root).as_posix()})
+            if action == "chat":
+                destination = view_url("chat", form.get("run")) + "#latest-message"
+            elif action in ("save", "credentials"):
+                destination = view_url("settings") + "&saved=1"
+            else:
+                destination = view_url("agents", app.run.relative_to(app.root).as_posix())
         except (ValueError, OSError, KeyError, TypeError, sqlite3.Error) as exc:
-            self.send(HTTPStatus.BAD_REQUEST, render(app, "", str(exc), error=True))
+            status = render(app, form.get("run", query.get("run", [""])[0]), str(exc), error=True,
+                            view=form.get("view", query.get("view", ["overview"])[0]),
+                            draft_message=form.get("topic", ""))
+            self.send(HTTPStatus.BAD_REQUEST, status)
             return
         if app.tunnel_key:
             app.operational["dirty"] = True

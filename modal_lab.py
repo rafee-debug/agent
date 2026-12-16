@@ -12,7 +12,9 @@ registry = modal.Dict.from_name("helioloop-live", create_if_missing=True)
 gateway_secret = modal.Secret.from_name("helioloop-login", required_keys=["HELIOLOOP_PASSWORD"])
 worker_secret = modal.Secret.from_name("helioloop-worker", required_keys=["HELIOLOOP_VAULT_KEY"])
 base = modal.Image.debian_slim(python_version="3.12")
-front = base.add_local_file("gateway.py", "/root/gateway.py").add_local_file("operations.py", "/root/operations.py")
+front = base
+for name in ("gateway.py", "operations.py", "lab_ui.py"):
+    front = front.add_local_file(name, "/root/" + name)
 image = (base.apt_install("libgomp1").pip_install_from_requirements("requirements.lock")
          .pip_install("cryptography==51.0.1").env({"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
                                                  "MPLBACKEND": "Agg", "PYTHONDONTWRITEBYTECODE": "1"}))
@@ -20,7 +22,7 @@ for name in ("pvagent", "reference", "protocol", "device_simulator"):
     image = image.add_local_dir(name, "/root/" + name, ignore=["**/__pycache__/**", "**/*.pyc",
                                                               "**/.pytest_cache/**", "**/*.egg-info/**",
                                                               "**/dist/**", "**/build/**"])
-for name in ("dashboard.py", "operations.py", "requirements.lock", "PAPER.md"):
+for name in ("dashboard.py", "lab_ui.py", "lab_chat.py", "operations.py", "requirements.lock", "PAPER.md"):
     image = image.add_local_file(name, "/root/" + name)
 
 
